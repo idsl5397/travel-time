@@ -1,16 +1,21 @@
-# React + Vite
+# 旅遊小工具
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+以「旅程」為單位管理每日行程、地圖和行李的 PWA。
 
-Currently, two official plugins are available:
+## 開發
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```sh
+yarn install
+cp .env.example .env.local   # 填入 Google Maps 金鑰；不填也能用，只是沒有地圖和地點搜尋
+yarn dev
+```
 
-## React Compiler
+`yarn test` 跑資料邏輯測試，`yarn lint` 檢查程式碼，`yarn build` 建置。
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 結構
 
-## Expanding the ESLint configuration
+- `src/lib/model.js`：資料規則（排序、舊資料匯入），不依賴 React 或儲存方式
+- `src/lib/store.js`：讀寫資料，目前存在 localStorage，之後改接 Supabase
+- `src/pages`、`src/components`：畫面
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+第一次開啟時會把舊版的行程、行李、筆記匯入成一趟旅程；舊資料不會刪除。

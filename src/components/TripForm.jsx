@@ -1,0 +1,73 @@
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import Sheet from "./Sheet.jsx";
+import Cover from "./Cover.jsx";
+import { COVERS } from "../lib/covers.js";
+import { MAX_DAYS, addDays, diffDays, toISODate } from "../lib/date.js";
+import { saveTrip } from "../lib/store.js";
+
+export default function TripForm({ trip, onClose, onSaved, onDelete }) {
+    const [form, setForm] = useState(() => trip ?? {
+        title: "", startDate: toISODate(), endDate: addDays(toISODate(), 2), cover: 0,
+    });
+    const [error, setError] = useState("");
+    const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+    // 改出發日時，回程日跟著平移，維持原本天數
+    const setStart = (startDate) => {
+        if (!startDate || !form.startDate || !form.endDate) return set({ startDate });
+        set({ startDate, endDate: addDays(startDate, Math.max(0, diffDays(form.startDate, form.endDate))) });
+    };
+
+    const submit = (e) => {
+        e.preventDefault();
+        const title = form.title.trim();
+        if (!title) return setError("請幫這趟旅程取個名字");
+        if (form.endDate < form.startDate) return setError("回程日不能早於出發日");
+        if (diffDays(form.startDate, form.endDate) >= MAX_DAYS) return setError("日期範圍太長，請檢查年份");
+        const id = saveTrip({ ...form, title });
+        onClose();
+        onSaved?.(id);
+    };
+
+    return (
+        <Sheet title={trip ? "編輯旅程" : "新旅程"} onClose={onClose}>
+            <form onSubmit={submit} className="form">
+                <label className="field">
+                    <span>旅程名稱</span>
+                    <input value={form.title} maxLength={60} placeholder="例如：京都賞楓"
+                        onChange={(e) => set({ title: e.target.value })} />
+                </label>
+                <div className="field-row">
+                    <label className="field">
+                        <span>出發</span>
+                        <input type="date" required value={form.startDate} onChange={(e) => setStart(e.target.value)} />
+                    </label>
+                    <label className="field">
+                        <span>回程</span>
+                        <input type="date" required value={form.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+                    </label>
+                </div>
+                <fieldset className="field">
+                    <legend>封面</legend>
+                    <div className="cover-picker">
+                        {COVERS.map((c, i) => (
+                            <label key={c.name}>
+                                <input type="radio" name="cover" checked={form.cover === i} onChange={() => set({ cover: i })} />
+                                <Cover index={i} />
+                                <span>{c.name}</span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+                {error && <p className="error" role="alert">{error}</p>}
+                <div className="form-actions">
+                    {onDelete && (
+                        <button type="button" className="btn danger" onClick={onDelete}><Trash2 size={18} />刪除</button>
+                    )}
+                    <button className="btn primary">{trip ? "儲存" : "建立旅程"}</button>
+                </div>
+            </form>
+        </Sheet>
+    );
+}

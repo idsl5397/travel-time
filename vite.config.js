@@ -17,11 +17,11 @@ export default defineConfig({
               "favicon.ico",
           ],
           manifest: {
-              name: "Travel Log App",
-              short_name: "TravelLog",
-              description: "Your personal travel diary with PWA support",
+              name: "旅遊小工具",
+              short_name: "旅遊小工具",
+              description: "排行程、看地圖、收行李",
               theme_color: "#ffffff",
-              background_color: "#ffffff",
+              background_color: "#f3f6f3",
               display: "standalone",
               start_url: "/",
               icons: [
