@@ -27,13 +27,15 @@ export function trackChanges(prev, next, pending) {
     return out;
 }
 
-/** 以雲端為底，疊上本機還沒上傳的變更 */
+/** 以雲端為底，疊上本機還沒上傳的變更。沿用本機目前的順序，別處新增的接在後面，畫面才不會跳動 */
 export function merge(remote, local, pending) {
     const out = {};
     for (const t of TABLES) {
+        const there = byId(remote[t]);
+        const here = byId(local[t]);
         out[t] = [
-            ...remote[t].filter((r) => !pending[t][r.id]),
-            ...local[t].filter((r) => pending[t][r.id] && pending[t][r.id].op !== "delete"),
+            ...local[t].map((r) => (pending[t][r.id] ? r : there.get(r.id))).filter(Boolean),
+            ...remote[t].filter((r) => !here.has(r.id) && !pending[t][r.id]),
         ];
     }
     const trips = byId(out.trips);

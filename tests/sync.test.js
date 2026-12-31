@@ -13,7 +13,12 @@ function cloud() {
     const del = (t, rows) => { db[t] = db[t].filter((r) => !rows.some((x) => x.id === r.id)); };
     return {
         db,
-        fetchAll: async () => structuredClone(db),
+        // 和真的資料庫一樣，每次都照 id 排序回傳
+        fetchAll: async () => {
+            const out = structuredClone(db);
+            for (const t of ["trips", "stops", "items", "expenses"]) out[t].sort((x, y) => (x.id < y.id ? -1 : 1));
+            return out;
+        },
         push: async (p) => {
             put("trips", [...p.insertTrips, ...p.updateTrips]);
             for (const t in p.upserts) {
@@ -167,4 +172,27 @@ test("超過 1000 筆會分頁抓完", async () => {
         },
     };
     assert.equal((await createRemote(client).fetchAll()).items.length, 2300);
+});
+
+test("打勾或新增後同步，清單順序不會跳動", async () => {
+    const { a } = await pair();
+    a.edit(add(item("0")));
+    const order = () => a.data.items.map((i) => i.id).join();
+    assert.equal(order(), "1,2,0");
+    await a.sync();
+    assert.equal(order(), "1,2,0", "新增的留在最後");
+    a.edit((x) => ({ items: x.items.map((i) => (i.id === "1" ? { ...i, checked: true } : i)) }));
+    await a.sync();
+    assert.equal(order(), "1,2,0", "打勾後上傳");
+    await a.sync();
+    assert.equal(order(), "1,2,0", "再同步一次");
+    assert.equal(a.data.items[0].checked, true);
+});
+
+test("旅伴新增的東西接在後面，不會打亂原本的順序", async () => {
+    const { a, b } = await pair();
+    b.edit(add(item("0")));
+    await b.sync();
+    await a.sync();
+    assert.deepEqual(a.data.items.map((i) => i.id), ["1", "2", "0"]);
 });

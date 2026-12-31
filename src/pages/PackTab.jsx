@@ -4,10 +4,16 @@ import FlightProgress from "../components/FlightProgress.jsx";
 import Cat from "../components/Cat.jsx";
 import { CategoryIcon } from "../components/Icons.jsx";
 import Sheet from "../components/Sheet.jsx";
+import SlideBar from "../components/SlideBar.jsx";
 import { packingTemplates } from "../data/packingTemplates.js";
 import { CATEGORIES } from "../lib/model.js";
 import { addItems, removeItems, setChecked } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
+
+const SCOPES = [
+    { id: "mine", label: "我的", icon: <User size={18} /> },
+    { id: "shared", label: "大家共用", icon: <Users size={18} /> },
+];
 
 export default function PackTab({ trip, data }) {
     const [text, setText] = useState("");
@@ -54,10 +60,7 @@ export default function PackTab({ trip, data }) {
     return (
         <>
             {split && (
-                <div className="segments" role="group" aria-label="行李清單">
-                    <button type="button" aria-pressed={!shared} onClick={() => setScope("mine")}><User size={18} />我的</button>
-                    <button type="button" aria-pressed={shared} onClick={() => setScope("shared")}><Users size={18} />大家共用</button>
-                </div>
+                <SlideBar label="行李清單" tabs={SCOPES} value={scope} onChange={setScope} />
             )}
             {items.length > 0 && (
                 <section className="pack-hero">

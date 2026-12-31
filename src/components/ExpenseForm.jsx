@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, Trash2 } from "lucide-react";
 import Sheet from "./Sheet.jsx";
+import SlideBar from "./SlideBar.jsx";
 import { ExpenseIcon } from "./Icons.jsx";
 import { formatDay } from "../lib/date.js";
 import { CURRENCIES, EXPENSE_CATEGORIES, HOME, LEND, REPAY, formatMoney, isTransfer, parseAmount, shareOut, toHome } from "../lib/money.js";
@@ -9,7 +10,7 @@ import { removeExpense, saveExpense } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 /** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，用來排選單；expense.repay 是建議的還款對象 { from, to } */
-const KINDS = ["花費", LEND, REPAY];
+const KINDS = ["花費", LEND, REPAY].map((id) => ({ id, label: id }));
 const WHO = { [LEND]: ["誰借出", "借給誰"], [REPAY]: ["誰還錢", "還給誰"] };
 
 export default function ExpenseForm({ trip, expense: { local, repay, ...expense }, people, onClose }) {
@@ -87,11 +88,7 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
         <Sheet title={expense.id ? `編輯${transfer ? form.category : "花費"}` : "記一筆"} onClose={onClose}>
             <form onSubmit={submit} className="form">
                 {people.length > 1 && (
-                    <div className="segments kinds" role="group" aria-label="類型">
-                        {KINDS.map((k) => (
-                            <button key={k} type="button" aria-pressed={transfer ? form.category === k : k === "花費"} onClick={() => setKind(k)}>{k}</button>
-                        ))}
-                    </div>
+                    <SlideBar label="類型" tabs={KINDS} value={transfer ? form.category : "花費"} onChange={setKind} />
                 )}
                 {transfer && <p className="hint">{form.category}不算進總花費，只影響誰該給誰多少。</p>}
                 <div className="field-row money-row">

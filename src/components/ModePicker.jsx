@@ -1,4 +1,5 @@
 import { Car, Footprints, TramFront } from "lucide-react";
+import SlideBar from "./SlideBar.jsx";
 import { MODES } from "../lib/legs.js";
 
 const ICONS = { walk: Footprints, drive: Car, transit: TramFront };
@@ -8,12 +9,8 @@ export function ModeIcon({ mode, size = 18 }) {
     return <Icon size={size} aria-hidden="true" />;
 }
 
+const TABS = Object.entries(MODES).map(([id, { label }]) => ({ id, label, icon: <ModeIcon mode={id} /> }));
+
 export default function ModePicker({ mode, onMode }) {
-    return (
-        <div className="segments modes" role="group" aria-label="交通方式">
-            {Object.entries(MODES).map(([id, { label }]) => (
-                <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}><ModeIcon mode={id} />{label}</button>
-            ))}
-        </div>
-    );
+    return <SlideBar label="交通方式" tabs={TABS} value={mode} onChange={onMode} />;
 }
