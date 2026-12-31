@@ -47,7 +47,7 @@ export default function Timeline({ stops, onOpen, onMove, route }) {
     };
 
     const legTo = (i) => route.legs.find((l) => l.to.id === stops[i].id);
-    const offline = route.maps === "error" || route.maps === "nokey";
+    const offline = route.maps === "error" || route.maps === "quota" || route.maps === "nokey";
 
     return (
         <ol className={drag ? "timeline dragging" : "timeline"} ref={listRef}>

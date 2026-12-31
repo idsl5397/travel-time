@@ -41,3 +41,11 @@ export function formatRange(start, end) {
     const year = a.getFullYear() === b.getFullYear() ? "" : `${b.getFullYear()}/`;
     return `${left} – ${year}${b.getMonth() + 1}/${b.getDate()}`;
 }
+
+/** 當地時間 → 實際時刻 */
+export function zonedTime(date, time, zone) {
+    const wanted = Date.parse(`${date}T${time}:00Z`);
+    const format = new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "short", timeStyle: "medium", hourCycle: "h23" });
+    const offset = (at) => Date.parse(`${format.format(at).replace(", ", "T")}Z`) - at;
+    return wanted - offset(wanted - offset(wanted));
+}

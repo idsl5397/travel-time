@@ -1,9 +1,13 @@
 // 行程之間的實際路線。結果只留在記憶體，不存進本機或雲端（Google 不允許長期保存）
+import { zonedTime } from "./date.js";
+import { createGate, isDailyQuota } from "./quota.js";
+
 export const MODES = {
     walk: { label: "步行", google: "WALKING", url: "walking" },
     drive: { label: "開車", google: "DRIVING", url: "driving" },
     transit: { label: "大眾運輸", google: "TRANSIT", url: "transit" },
 };
+const gate = createGate();
 const FIELDS = ["path", "distanceMeters", "durationMillis"];
 const NEARBY = 30; // 公尺；比這更近就當作同一個地方
 const WALKABLE = 1500;
@@ -54,14 +58,6 @@ export function legUrl({ from, to }, mode) {
     })}`;
 }
 
-/** 當地時間 → 實際時刻 */
-export function zonedTime(date, time, zone) {
-    const wanted = Date.parse(`${date}T${time}:00Z`);
-    const format = new Intl.DateTimeFormat("en-CA", { timeZone: zone, dateStyle: "short", timeStyle: "medium", hourCycle: "h23" });
-    const offset = (at) => Date.parse(`${format.format(at).replace(", ", "T")}Z`) - at;
-    return wanted - offset(wanted - offset(wanted));
-}
-
 /** 大眾運輸只能查近期班次：太遠或已過去的日期，改用最近的同一個星期幾、同一時間 */
 export function departureTime(date, stop, zone, now = Date.now()) {
     const at = zonedTime(date, stop.endTime || stop.startTime || "10:00", zone);
@@ -77,14 +73,19 @@ export const legKey = ({ from, to }, mode, date) => [
     mode, from.lat, from.lng, to.lat, to.lng, ...(mode === "transit" ? [date, from.endTime || from.startTime] : []),
 ].join("|");
 
-/** 回傳 { status: ok | none | error, path, meters, ms }；none 是這裡沒有這種路線，error 是連線或服務問題 */
+/** 回傳 { status: ok | none | error | quota, path, meters, ms }；none 是這裡沒有這種路線，error 是連線或服務問題，quota 是今天額度用完 */
 export function loadLeg(leg, mode, date) {
     if (distance(leg.from, leg.to) < NEARBY) return Promise.resolve({ status: "ok", path: [], meters: 0, ms: 0 });
     const key = legKey(leg, mode, date);
     if (!cache.has(key)) {
+        if (gate.closed()) return Promise.resolve({ status: "quota" });
         cache.set(key, compute(leg, mode, date).catch((err) => {
             console.error("路線讀取失敗", err);
             cache.delete(key); // 下次可以重試
+            if (isDailyQuota(err)) {
+                gate.close();
+                return { status: "quota" };
+            }
             return { status: "error" };
         }));
     }

@@ -1,10 +1,12 @@
 import { ExternalLink, RotateCw } from "lucide-react";
 import ModePicker from "./ModePicker.jsx";
+import { quotaText } from "../lib/quota.js";
 import { MODES, formatDistance, formatDuration, legUrl } from "../lib/legs.js";
 
 function detail({ status, meters, ms }) {
     if (status === "loading") return "查詢中…";
     if (status === "none") return "查不到路線";
+    if (status === "quota") return "用 Google 地圖查";
     if (status === "error") return "暫時連不上";
     return meters ? `${formatDuration(ms)}・${formatDistance(meters)}` : "就在旁邊";
 }
@@ -29,7 +31,9 @@ export default function RouteBar({ legs, mode, onMode, onRetry }) {
                 ))}
             </ul>
             <p className="muted" role="status">
-                {failed ? (
+                {legs.some((l) => l.status === "quota") ? (
+                    `${quotaText("路線查詢")}點上面的區段，仍可用 Google 地圖查。`
+                ) : failed ? (
                     <button type="button" className="btn" onClick={onRetry}><RotateCw size={16} />重新查路線</button>
                 ) : missing ? (
                     `Google 沒有提供這裡的${MODES[mode].label}路線，虛線只表示順序。點上面的區段，可用 Google 地圖查。`

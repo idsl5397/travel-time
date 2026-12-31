@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { departureTime, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, timeProblem, zonedTime } from "../src/lib/legs.js";
+import { departureTime, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, timeProblem } from "../src/lib/legs.js";
+import { zonedTime } from "../src/lib/date.js";
 
 const at = (lat, lng, more) => ({ lat, lng, ...more });
 const [taipei, tower101] = [at(25.0478, 121.517), at(25.0339, 121.5645)];

@@ -1,20 +1,31 @@
 // 只在真的需要地圖或地點搜尋時才載入 Google Maps
+import { isDailyQuota } from "./quota.js";
 import { useEffect, useSyncExternalStore } from "react";
 
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const listeners = new Set();
-let status = KEY ? "idle" : "nokey"; // idle | loading | ready | error | nokey
+let status = KEY ? "idle" : "nokey"; // idle | loading | ready | error | quota（今天額度用完） | nokey
 
 function set(next) {
     status = next;
     listeners.forEach((fn) => fn());
 }
 
+/** 額度用完時 Google 只寫在 console，之後才呼叫 gm_authFailure，所以從這裡分辨原因 */
+function watchQuota() {
+    const original = console.error;
+    console.error = (...args) => {
+        original(...args);
+        if (args.some((a) => typeof a === "string" && a.includes("OverQuotaMapError") && isDailyQuota(a))) set("quota");
+    };
+}
+
 function load() {
     if (status !== "idle" && status !== "error") return;
+    if (!window.gm_authFailure) watchQuota();
     set("loading");
-    window.__onMapsReady = () => set("ready");
-    window.gm_authFailure = () => set("error"); // 金鑰無效或網域未授權
+    window.__onMapsReady = () => { if (status !== "quota") set("ready"); };
+    window.gm_authFailure = () => { if (status !== "quota") set("error"); }; // 金鑰無效或網域未授權
     const s = document.createElement("script");
     const q = new URLSearchParams({
         key: KEY, libraries: "places", language: "zh-TW", loading: "async", callback: "__onMapsReady",

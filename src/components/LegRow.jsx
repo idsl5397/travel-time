@@ -5,7 +5,7 @@ import { MODES, formatDistance, formatDuration, legUrl, timeProblem } from "../l
 function describe({ status, meters, ms }, mode, offline) {
     if (status === "ok") return meters ? `${formatDuration(ms)}・${formatDistance(meters)}` : "就在旁邊";
     if (status === "none") return `查不到${MODES[mode].label}路線，用 Google 地圖看`;
-    if (status === "error" || offline) return "用 Google 地圖查路線";
+    if (status === "error" || status === "quota" || offline) return "用 Google 地圖查路線";
     return "查詢中…";
 }
 

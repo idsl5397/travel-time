@@ -5,6 +5,7 @@ import ModePicker from "../components/ModePicker.jsx";
 import StopForm from "../components/StopForm.jsx";
 import Timeline from "../components/Timeline.jsx";
 import { formatDuration } from "../lib/legs.js";
+import { quotaText } from "../lib/quota.js";
 import { stopsOfDay } from "../lib/model.js";
 import { reorderStop, saveJournal } from "../lib/store.js";
 import { useDayRoute } from "../lib/useDayRoute.js";
@@ -15,6 +16,7 @@ export default function PlanTab({ trip, data, date, allDates, wide }) {
     const route = useDayRoute(stops, date);
     const { legs, mode } = route;
     const done = legs.length > 0 && legs.every((l) => l.status === "ok");
+    const noQuota = route.maps === "quota" || legs.some((l) => l.status === "quota");
     const journal = data.journals.find((j) => j.tripId === trip.id && j.date === date)?.text ?? "";
     const add = () => setEditing({ tripId: trip.id, date });
 
@@ -22,6 +24,9 @@ export default function PlanTab({ trip, data, date, allDates, wide }) {
         <>
             {/* 寬螢幕右邊的地圖已經有這些 */}
             {legs.length > 0 && !wide && <ModePicker mode={mode} onMode={route.pickMode} />}
+            {legs.length > 0 && noQuota && !wide && (
+                <p className="notice" role="status">{quotaText("路線查詢")}行程照常可用，點交通時間可以改用 Google 地圖查。</p>
+            )}
             {stops.length > 0 ? (
                 <Timeline key={date} stops={stops} onOpen={setEditing} route={route}
                     onMove={(from, to) => reorderStop(trip.id, date, from, to)} />

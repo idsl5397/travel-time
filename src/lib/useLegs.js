@@ -22,7 +22,7 @@ export function useLegs(stops, mode, date, enabled) {
     }, [signature, enabled, attempt]);
 
     const retry = () => {
-        setResults((r) => Object.fromEntries(Object.entries(r).filter(([, x]) => x.status !== "error")));
+        setResults((r) => Object.fromEntries(Object.entries(r).filter(([, x]) => x.status !== "error" && x.status !== "quota")));
         setAttempt((n) => n + 1);
     };
     useEffect(() => {

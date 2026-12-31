@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useMaps, zoomForSpan } from "../lib/maps.js";
+import { createGate, isDailyQuota, quotaText } from "../lib/quota.js";
+
+const gate = createGate();
 
 const DELAY = 300; // 停止打字後才查，避免每個字都計費
 
@@ -12,7 +15,7 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
     const maps = useMaps();
     const [options, setOptions] = useState([]);
     const [active, setActive] = useState(-1);
-    const [failed, setFailed] = useState(false);
+    const [failed, setFailed] = useState(null); // error | quota
     const timer = useRef(null);
     const latest = useRef(0); // 只採用最後一次查詢的結果
     const token = useRef(null); // 同一次搜尋共用，Google 以此合併計費
@@ -29,6 +32,12 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
         latest.current += 1;
     }, []);
 
+    const fail = (err) => {
+        const quota = isDailyQuota(err);
+        if (quota) gate.close();
+        setFailed(quota ? "quota" : "error");
+    };
+
     const search = async (input) => {
         const run = ++latest.current;
         try {
@@ -43,21 +52,21 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
             // 墾丁這類地名不算行政區，查不到時改找所有地點
             if (regions && !suggestions.length && run === latest.current) suggestions = await find(query);
             if (run !== latest.current) return;
-            setFailed(false);
+            setFailed(null);
             setActive(-1);
             setOptions(suggestions.map((s) => s.placePrediction).filter(Boolean));
         } catch (err) {
             if (run !== latest.current) return;
             console.error("地點搜尋失敗", err);
             setOptions([]);
-            setFailed(true);
+            fail(err);
         }
     };
 
     const type = (text) => {
         onText(text);
         close();
-        if (maps === "ready" && text.trim().length >= 2) {
+        if (maps === "ready" && text.trim().length >= 2 && !gate.closed()) {
             timer.current = setTimeout(() => search(text.trim()), DELAY);
         }
     };
@@ -82,7 +91,7 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
             }
         } catch (err) {
             console.error("取得地點位置失敗", err);
-            if (run === latest.current) setFailed(true);
+            if (run === latest.current) fail(err);
         }
     };
 
@@ -121,7 +130,9 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
                     <p translate="no">Google Maps</p>
                 </div>
             )}
-            {failed && <p className="hint">目前查不到地點，可以直接輸入名稱。</p>}
+            {failed === "quota" || maps === "quota"
+                ? <p className="hint" role="status">{quotaText("地點搜尋")}可以先直接輸入名稱。</p>
+                : failed && <p className="hint">目前查不到地點，可以直接輸入名稱。</p>}
         </div>
     );
 }

@@ -4,6 +4,7 @@ import RouteBar from "../components/RouteBar.jsx";
 import StopForm from "../components/StopForm.jsx";
 import TripMap from "../components/TripMap.jsx";
 import { directionsUrl } from "../lib/maps.js";
+import { quotaText } from "../lib/quota.js";
 import { stopsOfDay } from "../lib/model.js";
 import { useDayRoute } from "../lib/useDayRoute.js";
 
@@ -18,6 +19,7 @@ export default function MapTab({ trip, data, date, allDates }) {
     // 編號與行程頁一致
     const stops = stopsOfDay(data.stops, trip.id, date).map((s, i) => ({ ...s, number: i + 1 }));
     const { maps, located, mode, pickMode, legs, retry } = useDayRoute(stops, date, true);
+    const message = maps === "quota" ? quotaText("地圖") : MESSAGES[maps];
     const missing = stops.length - located.length;
     const selected = stops.find((s) => s.id === selectedId);
     const edit = (s) => setEditing(data.stops.find((x) => x.id === s.id));
@@ -30,9 +32,9 @@ export default function MapTab({ trip, data, date, allDates }) {
             )}
             {(maps === "loading" || maps === "idle") && <div className="map placeholder">正在載入地圖…</div>}
 
-            {MESSAGES[maps] ? (
+            {message ? (
                 <div className="map-fallback">
-                    <p className="notice">{MESSAGES[maps]}行程仍可用下方按鈕導航。</p>
+                    <p className="notice">{message}行程仍可用下方按鈕導航。</p>
                     <ul className="place-list">
                         {stops.map((s) => <li key={s.id}><PlaceRow stop={s} onEdit={edit} /></li>)}
                     </ul>
