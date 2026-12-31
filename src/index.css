@@ -270,7 +270,8 @@ button { cursor: pointer; border: 0; background: none; }
 .expenses small { color: var(--muted); font-size: 0.875rem; }
 .expenses .what { flex: 1; min-width: 0; }
 .expenses .cost { flex: none; max-width: 50%; text-align: right; font-variant-numeric: tabular-nums; }
-.repaid { flex: 1; min-width: 0; padding: 10px 0 10px 14px; color: var(--muted); }
+.kind.loan { background: #dff0b8; }
+.kinds { margin-bottom: 0; }
 .money-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .field .amount { font-size: 1.5rem; font-weight: 700; padding-block: 6px; }
 .rate { display: flex; align-items: center; gap: 10px; white-space: nowrap; }

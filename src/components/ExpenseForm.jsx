@@ -3,18 +3,27 @@ import { RefreshCw, Trash2 } from "lucide-react";
 import Sheet from "./Sheet.jsx";
 import { ExpenseIcon } from "./Icons.jsx";
 import { formatDay } from "../lib/date.js";
-import { CURRENCIES, EXPENSE_CATEGORIES, HOME, formatMoney, parseAmount, shareOut, toHome } from "../lib/money.js";
+import { CURRENCIES, EXPENSE_CATEGORIES, HOME, LEND, REPAY, formatMoney, isTransfer, parseAmount, shareOut, toHome } from "../lib/money.js";
 import { referenceRates } from "../lib/rates.js";
 import { removeExpense, saveExpense } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
-/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，只用來排選單 */
-export default function ExpenseForm({ trip, expense: { local, ...expense }, people, onClose }) {
-    const [form, setForm] = useState(() => ({ title: "", category: "餐飲", ...expense, amount: String(expense.amount ?? "") }));
+/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，用來排選單；expense.repay 是建議的還款對象 { from, to } */
+const KINDS = ["花費", LEND, REPAY];
+const WHO = { [LEND]: ["誰借出", "借給誰"], [REPAY]: ["誰還錢", "還給誰"] };
+
+export default function ExpenseForm({ trip, expense: { local, repay, ...expense }, people, onClose }) {
+    const [form, setForm] = useState(() => ({ category: "餐飲", ...expense, title: isTransfer(expense) && expense.title === expense.category ? "" : expense.title ?? "", amount: String(expense.amount ?? "") }));
+    const transfer = isTransfer(form);
+    const other = (id) => people.find((p) => p.id !== id)?.id;
+    const [to, setTo] = useState(() => (isTransfer(expense) ? expense.split[0] : other(expense.payer)));
     const [rateText, setRateText] = useState(null); // null：沒動過，用旅程的匯率，沒有就用參考匯率
     const [reference, setReference] = useState(undefined); // undefined：還在查；null：查不到
     const [error, setError] = useState("");
-    const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+    const set = (patch) => {
+        setError("");
+        setForm((f) => ({ ...f, ...patch }));
+    };
 
     const common = [...new Set([local ?? HOME, HOME])];
     const others = Object.keys(CURRENCIES).filter((c) => !common.includes(c));
@@ -34,17 +43,36 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
     const usingToday = today !== undefined && parseAmount(rate) === today;
     const amount = parseAmount(form.amount);
     const home = amount && toHome({ amount, currency: form.currency }, { [form.currency]: parseAmount(rate) });
-    const each = home && form.split.length > 0 ? Math.max(...shareOut(home, form.split).values()) : null;
+    const each = !transfer && home && form.split.length > 0 ? Math.max(...shareOut(home, form.split).values()) : null;
 
     const toggle = (id) => set({ split: form.split.includes(id) ? form.split.filter((x) => x !== id) : [...form.split, id] });
+
+    const setKind = (kind) => {
+        if (kind === (transfer ? form.category : "花費")) return;
+        const category = kind === "花費" ? "餐飲" : kind;
+        if (expense.id) return set({ category });
+        // 新增時，換類型就回到該類型的預設人選，避免留下別種類型選的人
+        const sides = kind === REPAY && repay ? repay : { from: expense.payer, to: other(expense.payer) };
+        set({ category, payer: sides.from });
+        setTo(sides.to);
+    };
+    // 兩邊選到同一個人時自動對調
+    const pickPayer = (id) => {
+        if (id === to) setTo(form.payer === id ? other(id) : form.payer);
+        set({ payer: id });
+    };
+    const pickTo = (id) => {
+        if (id === form.payer) set({ payer: to === id ? other(id) : to });
+        setTo(id);
+    };
 
     const submit = (e) => {
         e.preventDefault();
         if (!amount || Math.round(amount * 100) < 1) return setError("請填寫金額");
         if (foreign && !parseAmount(rate)) return setError(`請填寫 1 ${form.currency} 等於多少台幣`);
-        if (!form.split.length) return setError("請至少選一個人分攤");
+        if (!transfer && !form.split.length) return setError("請至少選一個人分攤");
         saveExpense(
-            { ...form, title: form.title.trim() || form.category, amount: Math.round(amount * 100) / 100 },
+            { ...form, title: form.title.trim() || form.category, amount: Math.round(amount * 100) / 100, split: transfer ? [to] : form.split },
             foreign && parseAmount(rate) !== ownRate ? { [form.currency]: parseAmount(rate) } : null,
         );
         onClose();
@@ -56,8 +84,16 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
     };
 
     return (
-        <Sheet title={expense.id ? "編輯花費" : "記一筆"} onClose={onClose}>
+        <Sheet title={expense.id ? `編輯${transfer ? form.category : "花費"}` : "記一筆"} onClose={onClose}>
             <form onSubmit={submit} className="form">
+                {people.length > 1 && (
+                    <div className="segments kinds" role="group" aria-label="類型">
+                        {KINDS.map((k) => (
+                            <button key={k} type="button" aria-pressed={transfer ? form.category === k : k === "花費"} onClick={() => setKind(k)}>{k}</button>
+                        ))}
+                    </div>
+                )}
+                {transfer && <p className="hint">{form.category}不算進總花費，只影響誰該給誰多少。</p>}
                 <div className="field-row money-row">
                     <label className="field">
                         <span>金額</span>
@@ -91,10 +127,10 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
                     </div>
                 )}
                 <label className="field">
-                    <span>買了什麼（選填）</span>
-                    <input value={form.title} maxLength={60} placeholder="例如：一蘭拉麵" onChange={(e) => set({ title: e.target.value })} />
+                    <span>{transfer ? "備註（選填）" : "買了什麼（選填）"}</span>
+                    <input value={form.title} maxLength={60} placeholder={transfer ? "例如：換現金" : "例如：一蘭拉麵"} onChange={(e) => set({ title: e.target.value })} />
                 </label>
-                <fieldset className="field">
+                {!transfer && <fieldset className="field">
                     <legend>分類</legend>
                     <div className="chips">
                         {EXPENSE_CATEGORIES.map((c) => (
@@ -104,8 +140,21 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
                             </label>
                         ))}
                     </div>
-                </fieldset>
-                {people.length > 1 && (
+                </fieldset>}
+                {transfer && [[form.payer, pickPayer], [to, pickTo]].map(([value, pick], i) => (
+                    <fieldset key={WHO[form.category][i]} className="field">
+                        <legend>{WHO[form.category][i]}</legend>
+                        <div className="chips">
+                            {people.map((p) => (
+                                <label key={p.id}>
+                                    <input type="radio" name={`side${i}`} checked={value === p.id} onChange={() => pick(p.id)} />
+                                    <span>{p.name}</span>
+                                </label>
+                            ))}
+                        </div>
+                    </fieldset>
+                ))}
+                {!transfer && people.length > 1 && (
                     <>
                         <fieldset className="field">
                             <legend>誰付的</legend>

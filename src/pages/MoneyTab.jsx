@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { ArrowRight, Check, Plus, X } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import ExpenseForm from "../components/ExpenseForm.jsx";
 import Cat from "../components/Cat.jsx";
 import { ExpenseIcon } from "../components/Icons.jsx";
 import { localCurrency } from "../lib/currency.js";
 import { formatDay, toISODate } from "../lib/date.js";
-import { HOME, REPAY, formatMoney, settle, summarize, toHome, withPeople } from "../lib/money.js";
+import { HOME, LEND, REPAY, formatMoney, isTransfer, settle, summarize, toHome, withPeople } from "../lib/money.js";
 import { removeExpense, saveExpense, useAccount } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
@@ -36,18 +36,23 @@ export default function MoneyTab({ trip, data }) {
         const today = toISODate();
         // 判斷不出當地幣別（例如沒填目的地）時，沿用上一筆
         const local = await localCurrency(trip);
-        const last = newest.find((e) => e.category !== REPAY);
+        const last = newest.find((e) => !isTransfer(e));
         setEditing({
             tripId: trip.id, payer: me, split: members.length ? members.map((m) => m.userId) : [me],
-            local, currency: local ?? last?.currency ?? HOME, date: today > trip.endDate ? trip.endDate : today,
+            local, repay: transfers.find((t) => t.from === me) ?? transfers.find((t) => t.to === me) ?? transfers[0], currency: local ?? last?.currency ?? HOME, date: today > trip.endDate ? trip.endDate : today,
         });
+    };
+    const moved = (e) => `${name(e.payer)}${e.category === LEND ? "借給" : "還給"}${name(e.split[0])}`;
+    const describe = (e) => {
+        if (isTransfer(e)) return e.title === e.category ? `${e.category}・不算花費` : `${moved(e)}・不算花費`;
+        return `${name(e.payer)}付・${e.split.length > 1 ? `${e.split.length} 人分` : `算${name(e.split[0])}的`}`;
     };
     const edit = async (e) => setEditing({ ...e, local: await localCurrency(trip) });
     const repay = ({ from, to, amount }) => {
         const id = saveExpense({
             tripId: trip.id, title: REPAY, category: REPAY, amount, currency: HOME, payer: from, split: [to], date: toISODate(),
         });
-        showToast(`已記下${name(from)}付給${name(to)} ${formatMoney(amount)}`, () => removeExpense(id));
+        showToast(`已記下${name(from)}還給${name(to)} ${formatMoney(amount)}`, () => removeExpense(id));
     };
 
     return (
@@ -94,24 +99,18 @@ export default function MoneyTab({ trip, data }) {
 
             {days.map((day) => {
                 const list = newest.filter((e) => e.date === day);
-                const sum = list.reduce((n, e) => n + (e.category === REPAY ? 0 : toHome(e, trip.rates) ?? 0), 0);
+                const sum = list.reduce((n, e) => n + (isTransfer(e) ? 0 : toHome(e, trip.rates) ?? 0), 0);
                 return (
                     <section key={day} className="pack-group">
                         <h2>{formatDay(day)}{sum > 0 && <span>{formatMoney(sum)}</span>}</h2>
                         <ul className="expenses">
-                            {list.map((e) => (e.category === REPAY ? (
-                                <li key={e.id} className="done">
-                                    <p className="repaid">{name(e.payer)}付給{name(e.split[0])} {formatMoney(e.amount)}</p>
-                                    <button type="button" className="icon-btn" aria-label="刪除這筆還款"
-                                        onClick={() => showToast("已刪除還款紀錄", removeExpense(e.id))}><X size={18} /></button>
-                                </li>
-                            ) : (
+                            {list.map((e) => (
                                 <li key={e.id}>
                                     <button type="button" onClick={() => edit(e)}>
                                         <ExpenseIcon name={e.category} badge />
                                         <span className="what">
-                                            <b>{e.title}</b>
-                                            {together && <small>{name(e.payer)}付・{e.split.length > 1 ? `${e.split.length} 人分` : `算${name(e.split[0])}的`}</small>}
+                                            <b>{isTransfer(e) && e.title === e.category ? moved(e) : e.title}</b>
+                                            {together && <small>{describe(e)}</small>}
                                         </span>
                                         <span className="cost">
                                             <b>{formatMoney(e.amount, e.currency)}</b>
@@ -119,7 +118,7 @@ export default function MoneyTab({ trip, data }) {
                                         </span>
                                     </button>
                                 </li>
-                            )))}
+                            ))}
                         </ul>
                     </section>
                 );

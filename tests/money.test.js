@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { REPAY, formatMoney, parseAmount, settle, shareOut, summarize, toHome } from "../src/lib/money.js";
+import { LEND, REPAY, formatMoney, parseAmount, settle, shareOut, summarize, toHome } from "../src/lib/money.js";
 
 const exp = (id, amount, payer, split, more) => ({ id, amount, currency: "TWD", payer, split, category: "餐飲", ...more });
 const balances = (o) => new Map(Object.entries(o).map(([id, balance]) => [id, { balance }]));
@@ -65,5 +65,35 @@ test("隨機帳目：轉完每個人都歸零，次數不超過人數減一", ()
             assert.ok([...left.values()].every((v) => v === 0));
             assert.ok(moves.length < size);
         }
+    }
+});
+
+test("借款不算花費，但會影響結算；分次還款後歸零", () => {
+    const lend = exp("1", 1000, "a", ["b"], { category: LEND });
+    const meal = exp("2", 300, "b", ["a", "b"]);
+    const first = summarize([lend, meal], {}, "a");
+    assert.deepEqual([first.total, first.people.get("a").paid, first.people.get("b").share], [300, 0, 150]);
+    assert.deepEqual(settle(first.people), [{ from: "b", to: "a", amount: 850 }]);
+    const back = (id, n) => exp(id, n, "b", ["a"], { category: REPAY });
+    const partly = summarize([lend, meal, back("3", 500)], {}, "a");
+    assert.deepEqual([partly.total, settle(partly.people)[0].amount], [300, 350]);
+    assert.deepEqual(settle(summarize([lend, meal, back("3", 500), back("4", 350)], {}, "a").people), []);
+});
+
+test("外幣借款依同一個匯率換算", () => {
+    const { total, people } = summarize([exp("1", 10000, "a", ["b"], { category: LEND, currency: "JPY" })], { JPY: 0.2032 }, "a");
+    assert.deepEqual([total, people.get("b").balance], [0, -2032]);
+});
+
+test("餘數分配和結算不受輸入順序影響", () => {
+    const list = Array.from({ length: 9 }, (_, i) => exp(`e${i}`, 100 + i * 7, "cab"[i % 3], ["b", "c", "a"].slice(0, 2 + (i % 2)), i === 4 ? { category: LEND, split: ["c"] } : {}));
+    const result = (rows) => {
+        const s = summarize(rows, {}, "a");
+        return [s.total, [...s.people].sort(), settle(s.people)];
+    };
+    const want = result(list);
+    for (let k = 1; k < 9; k++) {
+        const moved = [...list.slice(k), ...list.slice(0, k)].reverse().map((e) => ({ ...e, split: [...e.split].reverse() }));
+        assert.deepEqual(result(moved), want);
     }
 });

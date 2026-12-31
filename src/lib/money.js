@@ -1,6 +1,9 @@
 // 記帳的計算（純邏輯）。一律換算成整數台幣再分攤，總和才會剛好
 export const HOME = "TWD";
+export const LEND = "借款";
 export const REPAY = "還款";
+/** 借款和還款只是錢在旅伴之間移動，不算花費；payer 是拿出錢的人，split[0] 是收到的人 */
+export const isTransfer = ({ category }) => category === LEND || category === REPAY;
 export const EXPENSE_CATEGORIES = ["餐飲", "交通", "住宿", "門票", "購物", "其他"];
 export const CURRENCIES = {
     TWD: "台幣", JPY: "日圓", KRW: "韓元", CNY: "人民幣", HKD: "港幣", MOP: "澳門幣", THB: "泰銖", VND: "越南盾",
@@ -62,7 +65,7 @@ export function summarize(expenses, rates, owner) {
             missing.push(raw);
             continue;
         }
-        const spending = e.category !== REPAY;
+        const spending = !isTransfer(e);
         of(e.payer).balance += home;
         if (spending) {
             total += home;
