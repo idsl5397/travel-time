@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import {
     TABLES, emptyData, journalId, mergeItems, migrateLegacy, moveStop, newId, placeStop,
 } from "./model.js";
+import { disablePush, resumePush } from "./push.js";
 import { createRemote } from "./remote.js";
 import { supabase } from "./supabase.js";
 import { countPending, emptyPending, syncOnce, trackChanges } from "./sync.js";
@@ -224,6 +225,7 @@ function enter(authUser) {
     listenForChanges();
     if (refreshed !== next.id) {
         refreshed = next.id;
+        resumePush(next.id);
         // 讓旅伴看到最新的 Google 頭像；失敗不影響使用，下次打開再試
         remote.saveProfile().catch((err) => console.error("更新 Google 頭像失敗", err));
     }
@@ -271,6 +273,7 @@ export async function signOut() {
         showToast("還有變更沒上傳，連上網路同步後再登出");
         return false;
     }
+    await disablePush();
     await supabase.removeAllChannels();
     channel = null;
     const { error } = await supabase.auth.signOut({ scope: "local" });

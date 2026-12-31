@@ -3,6 +3,7 @@ import { LogOut, Pencil, RefreshCw } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import PasskeyHint from "./PasskeyHint.jsx";
 import ProfileForm from "./ProfileForm.jsx";
+import PushSwitch from "./PushSwitch.jsx";
 import ThemeSwitch from "./ThemeSwitch.jsx";
 import Version from "./Version.jsx";
 import Sheet from "./Sheet.jsx";
@@ -77,6 +78,7 @@ export default function Account() {
                                     : <><button type="button" className="btn primary" onClick={signIn}>用 Google 登入</button><PasskeyHint /></>}
                             </>
                         )}
+                        {user && <PushSwitch userId={user.id} />}
                         <ThemeSwitch />
                         <Version />
                     </div>

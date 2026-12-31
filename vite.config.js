@@ -25,6 +25,7 @@ export default defineConfig({
           ],
           workbox: {
               cleanupOutdatedCaches: true,
+              importScripts: ["/push-sw.js"], // 推播通知
               // 中文字型檔案多，用到才下載，之後離線也能用
               runtimeCaching: [{
                   urlPattern: ({ request }) => request.destination === "font",

@@ -18,6 +18,7 @@ yarn dev
 - `src/lib/store.js`：本機儲存、登入和同步時機
 - `src/lib/sync.js`、`remote.js`：同步規則、Supabase 讀寫
 - `supabase/migrations`：資料表與權限，在 Supabase 的 SQL Editor 執行
+- `supabase/functions/notify`：發送推播通知的 Edge Function（要關閉 JWT 驗證）
 - `src/pages`、`src/components`：畫面
 
 第一次開啟時會把舊版的行程、行李、筆記匯入成一趟旅程；舊資料不會刪除。
