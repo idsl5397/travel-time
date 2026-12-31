@@ -1,0 +1,46 @@
+# 目前進度
+
+最後更新：2026-12-31。程式最新到 `b5666c4`，正式網站 https://travel.piau.uk 已是這一版。
+
+## 接下來
+
+1. **確認推播在真的手機上收得到**（還沒測）：甲開通知並關掉 App，乙在共同旅程記一筆、分攤的人包含甲。iPhone 要 16.4 以上，並從主畫面打開。沒收到就看 Supabase → Edge Functions → notify → Logs
+2. **推播第二階段**（還沒開始）：出發前一晚提醒還有幾樣行李沒收；旅行中每天早上告訴你第一站。要用排程，並考慮每個人的時區
+3. 還沒決定要不要做：旅程照片（要 Supabase Storage）、深色的 iPhone 開場圖
+
+## 還沒在真的手機上確認
+
+- 滑動分頁列、切換列和深色模式的手感
+- 公費：開公費、從公費付款、結算，兩支手機數字一致
+- LINE 貼網址的預覽圖
+- 上傳自己的頭像後，旅伴看得到
+
+## 做決定時的原因
+
+- 金額一律換成整數台幣再分攤，除不盡的零頭由墊款人吸收
+- 公費結算依「出了多少減掉用掉多少」退回，不是平均退；不夠時算保管人先墊
+- 旅伴用舊版 App 時，看不懂退款、公費和各自金額，數字會不同，要請大家更新
+- 同步時沿用本機的清單順序，打勾才不會跳動
+- 推播：資料庫把事件排進 `private.push_jobs`，再敲 `notify` 小程式來取。金鑰由小程式自己產生，存在 `private.push_keys`
+- 新的插圖用 codex-imagegen 畫，配合現有貓咪畫風，不用程式畫
+
+## 上線流程
+
+1. 開分支修改，跑 `yarn lint`、`yarn test`、`yarn build`
+2. 有新的 `supabase/migrations` 時，**先跑 SQL 再合併**，順序反過來大家會無法同步
+3. 改了 `supabase/functions/notify/index.ts` 要到 Supabase 後台重新貼上部署，推 GitHub 不會更新它
+4. 合併到 `master` 後 Vercel 自動部署，設定頁最下面的版本會變成新的 commit
+
+目前 7 份 SQL 都跑過了。Supabase 會擋掉沒有 `where` 的 `delete`，寫函式時要注意。
+
+## 換電腦
+
+```sh
+git clone https://github.com/idsl5397/travel-time.git
+cd travel-time
+yarn install
+cp .env.example .env.local
+yarn dev
+```
+
+`.env.local` 不在 GitHub 上，三個值要自己填：Vercel 專案的 Environment Variables 裡有同樣的設定。Google Maps 金鑰只允許 `http://localhost:5173`，所以要用這個網址開。
