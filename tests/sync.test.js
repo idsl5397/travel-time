@@ -125,6 +125,12 @@ test("欄位對應來回一致，舊資料缺欄位時補預設值", () => {
     assert.equal(fromRow("journals", { trip_id: "t", date: "2027-01-01", text: "a" }).id, "t_2027-01-01");
 });
 
+test("旅程目的地能存能讀，舊旅程沒有目的地也能上傳", () => {
+    const t = { ...trip("t"), destination: "東京", destLat: 35.6, destLng: 139.7, destZoom: 9 };
+    assert.deepEqual(fromRow("trips", toRow("trips", t)), t);
+    assert.equal(toRow("trips", trip("t")).destination, "");
+});
+
 test("超過 1000 筆會分頁抓完", async () => {
     const rows = Array.from({ length: 2300 }, (_, i) => ({ id: String(i), trip_id: "t", text: "x" }));
     const client = {

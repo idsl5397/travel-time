@@ -24,7 +24,7 @@ export default function MapTab({ trip, data, date, allDates }) {
     return (
         <>
             {maps === "ready" && (
-                <TripMap stops={located} onSelect={(s) => setSelectedId(s.id)}
+                <TripMap trip={trip} stops={located} onSelect={(s) => setSelectedId(s.id)}
                     onPick={(at) => setEditing({ tripId: trip.id, date, ...at })} />
             )}
             {(maps === "loading" || maps === "idle") && <div className="map placeholder">正在載入地圖…</div>}
@@ -47,7 +47,7 @@ export default function MapTab({ trip, data, date, allDates }) {
                     )}
                 </div>
             )}
-            {editing && <StopForm stop={editing} dates={allDates} onClose={() => setEditing(null)} />}
+            {editing && <StopForm trip={trip} stop={editing} dates={allDates} onClose={() => setEditing(null)} />}
         </>
     );
 }

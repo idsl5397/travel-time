@@ -63,7 +63,7 @@ function TripList({ trips, data }) {
                             <span className={`pill ${t.status.kind}`}>{t.status.label}</span>
                             <div className="trip-card-body">
                                 <h3>{t.title}</h3>
-                                <p>{formatRange(t.startDate, t.endDate)}</p>
+                                <p>{t.destination && !t.title.includes(t.destination) && `${t.destination}・`}{formatRange(t.startDate, t.endDate)}</p>
                                 <p className="muted">
                                     {stops ? `${stops} 個行程` : "還沒排行程"}
                                     {items.length > 0 && `・行李 ${packed}/${items.length}`}

@@ -41,6 +41,18 @@ export function useMaps() {
     return useSyncExternalStore(subscribe, () => status);
 }
 
+/** 依地區大小決定縮放。比「整區剛好放得下」近兩級，因為行政區常含離島和山區，例如東京都 */
+export function zoomForSpan(degrees) {
+    return Math.min(13, Math.max(3, Math.floor(Math.log2(548 / degrees)) + 2));
+}
+
+const CITY_ZOOM = 9;
+/** 地點搜尋優先找目的地附近；目的地是整個國家時範圍太大，不設限 */
+export function searchBias(trip) {
+    if (trip.destLat == null || trip.destZoom < CITY_ZOOM) return undefined;
+    return { center: { lat: trip.destLat, lng: trip.destLng }, radius: 50000 };
+}
+
 /** 開啟 Google 地圖導航；沒有座標就用地點名稱 */
 export function directionsUrl(stop) {
     const dest = stop.lat != null ? `${stop.lat},${stop.lng}` : stop.location;

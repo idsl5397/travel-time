@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { GoogleMap, Marker, Polyline } from "@react-google-maps/api";
 
 const TAIWAN = { lat: 23.7, lng: 121 };
@@ -9,13 +9,23 @@ const OPTIONS = {
 const LINE = { strokeColor: "#17614f", strokeOpacity: 0.7, strokeWeight: 3 };
 
 /** 需在 Google Maps 載入完成後才 render */
-export default function TripMap({ stops, onPick, onSelect }) {
+export default function TripMap({ trip, stops, onPick, onSelect }) {
     const [map, setMap] = useState(null);
+    const { destLat, destLng, destZoom } = trip;
+    const home = useMemo(
+        () => (destLat == null ? { center: TAIWAN, zoom: 7 } : { center: { lat: destLat, lng: destLng }, zoom: destZoom ?? 11 }),
+        [destLat, destLng, destZoom],
+    );
     const signature = stops.map((s) => `${s.lat},${s.lng}`).join("|");
 
     // 只有點位變動時才重新調整視野，使用者自己縮放後不會被拉回去
     useEffect(() => {
-        if (!map || !signature) return;
+        if (!map) return;
+        if (!signature) {
+            map.setCenter(home.center);
+            map.setZoom(home.zoom);
+            return;
+        }
         const points = signature.split("|").map((p) => {
             const [lat, lng] = p.split(",").map(Number);
             return { lat, lng };
@@ -28,10 +38,10 @@ export default function TripMap({ stops, onPick, onSelect }) {
         const bounds = new window.google.maps.LatLngBounds();
         points.forEach((p) => bounds.extend(p));
         map.fitBounds(bounds, 48);
-    }, [map, signature]);
+    }, [map, signature, home]);
 
     return (
-        <GoogleMap mapContainerClassName="map" center={TAIWAN} zoom={7} options={OPTIONS} onLoad={setMap}
+        <GoogleMap mapContainerClassName="map" center={home.center} zoom={home.zoom} options={OPTIONS} onLoad={setMap}
             onClick={(e) => onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() })}>
             {stops.length > 1 && <Polyline path={stops.map((s) => ({ lat: s.lat, lng: s.lng }))} options={LINE} />}
             {stops.map((s) => (

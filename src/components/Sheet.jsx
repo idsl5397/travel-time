@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
-// 不用原生 <dialog>：它在最上層，會蓋住 Google 地點搜尋的下拉選單
+// 不用原生 <dialog>：它在最上層，會蓋住「復原」提示
 export default function Sheet({ title, onClose, children }) {
     const panel = useRef(null);
     const close = useRef(onClose);

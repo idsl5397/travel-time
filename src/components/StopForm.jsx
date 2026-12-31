@@ -1,38 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { MapPin, Trash2, X } from "lucide-react";
+import PlaceInput from "./PlaceInput.jsx";
 import Sheet from "./Sheet.jsx";
 import { formatDay } from "../lib/date.js";
-import { useMaps } from "../lib/maps.js";
+import { searchBias } from "../lib/maps.js";
 import { removeStop, saveStop } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 /** stop 有 id 是編輯，沒有是新增（至少要帶 tripId 和 date） */
-export default function StopForm({ stop, dates, onClose }) {
+export default function StopForm({ trip, stop, dates, onClose }) {
     const [form, setForm] = useState({
         title: "", location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", ...stop,
     });
     const [error, setError] = useState("");
-    const maps = useMaps();
-    const placeInput = useRef(null);
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-
-    useEffect(() => {
-        if (maps !== "ready" || !window.google?.maps?.places?.Autocomplete) return;
-        const ac = new window.google.maps.places.Autocomplete(placeInput.current, {
-            fields: ["name", "formatted_address", "geometry"],
-        });
-        const listener = ac.addListener("place_changed", () => {
-            const place = ac.getPlace();
-            const at = place.geometry?.location;
-            if (!at) return;
-            const name = place.name || place.formatted_address || "";
-            setForm((f) => ({ ...f, title: f.title || name, location: name, lat: at.lat(), lng: at.lng() }));
-        });
-        return () => {
-            listener.remove();
-            window.google.maps.event.clearInstanceListeners(ac);
-        };
-    }, [maps]);
 
     const submit = (e) => {
         e.preventDefault();
@@ -58,13 +39,9 @@ export default function StopForm({ stop, dates, onClose }) {
                     <input value={form.title} maxLength={100} placeholder="例如：看展、吃燒肉飯"
                         onChange={(e) => set({ title: e.target.value })} />
                 </label>
-                <label className="field">
-                    <span>地點（選填）</span>
-                    <input ref={placeInput} value={form.location} autoComplete="off"
-                        placeholder={maps === "ready" ? "搜尋店名或景點" : "輸入店名或景點"}
-                        onChange={(e) => set({ location: e.target.value, lat: null, lng: null })}
-                        onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
-                </label>
+                <PlaceInput label="地點（選填）" hint="店名或景點" bias={searchBias(trip)} value={form.location}
+                    onText={(location) => set({ location, lat: null, lng: null })}
+                    onPlace={({ name, lat, lng }) => setForm((f) => ({ ...f, title: f.title || name, location: name, lat, lng }))} />
                 {form.lat != null && (
                     <p className="located">
                         <MapPin size={16} />已標在地圖上

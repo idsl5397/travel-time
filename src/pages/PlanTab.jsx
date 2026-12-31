@@ -33,7 +33,7 @@ export default function PlanTab({ trip, data, date, allDates }) {
             {stops.length > 0 && (
                 <button type="button" className="fab" onClick={add} aria-label="新增行程"><Plus size={28} /></button>
             )}
-            {editing && <StopForm stop={editing} dates={allDates} onClose={() => setEditing(null)} />}
+            {editing && <StopForm trip={trip} stop={editing} dates={allDates} onClose={() => setEditing(null)} />}
         </>
     );
 }

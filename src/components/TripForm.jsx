@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import Sheet from "./Sheet.jsx";
+import PlaceInput from "./PlaceInput.jsx";
 import Cover from "./Cover.jsx";
 import { COVERS } from "../lib/covers.js";
 import { MAX_DAYS, addDays, diffDays, toISODate } from "../lib/date.js";
 import { saveTrip } from "../lib/store.js";
 
 export default function TripForm({ trip, onClose, onSaved, onDelete }) {
-    const [form, setForm] = useState(() => trip ?? {
-        title: "", startDate: toISODate(), endDate: addDays(toISODate(), 2), cover: 0,
-    });
+    const [form, setForm] = useState(() => ({
+        title: "", destination: "", destLat: null, destLng: null, destZoom: null,
+        startDate: toISODate(), endDate: addDays(toISODate(), 2), cover: 0, ...trip,
+    }));
     const [error, setError] = useState("");
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -25,7 +27,7 @@ export default function TripForm({ trip, onClose, onSaved, onDelete }) {
         if (!title) return setError("請幫這趟旅程取個名字");
         if (form.endDate < form.startDate) return setError("回程日不能早於出發日");
         if (diffDays(form.startDate, form.endDate) >= MAX_DAYS) return setError("日期範圍太長，請檢查年份");
-        const id = saveTrip({ ...form, title });
+        const id = saveTrip({ ...form, title, destination: form.destination.trim() });
         onClose();
         onSaved?.(id);
     };
@@ -38,6 +40,11 @@ export default function TripForm({ trip, onClose, onSaved, onDelete }) {
                     <input value={form.title} maxLength={60} placeholder="例如：京都賞楓"
                         onChange={(e) => set({ title: e.target.value })} />
                 </label>
+                <PlaceInput label="目的地（選填）" hint="國家、城市或地區" regions value={form.destination}
+                    onText={(destination) => set({ destination, destLat: null, destLng: null, destZoom: null })}
+                    onPlace={({ name, lat, lng, zoom }) => setForm((f) => ({
+                        ...f, title: f.title || name, destination: name, destLat: lat, destLng: lng, destZoom: zoom,
+                    }))} />
                 <div className="field-row">
                     <label className="field">
                         <span>出發</span>

@@ -2,7 +2,10 @@
 import { journalId } from "./model.js";
 
 const COLUMNS = {
-    trips: { id: "id", title: "title", startDate: "start_date", endDate: "end_date", cover: "cover" },
+    trips: {
+        id: "id", title: "title", startDate: "start_date", endDate: "end_date", cover: "cover",
+        destination: "destination", destLat: "dest_lat", destLng: "dest_lng", destZoom: "dest_zoom",
+    },
     stops: {
         id: "id", tripId: "trip_id", date: "date", title: "title", location: "location", lat: "lat", lng: "lng",
         startTime: "start_time", endTime: "end_time", note: "note", sort: "sort",
@@ -11,7 +14,7 @@ const COLUMNS = {
     journals: { tripId: "trip_id", date: "date", text: "text" },
 };
 const DEFAULTS = {
-    trips: { cover: 0 },
+    trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null },
     stops: { location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", sort: 0 },
     items: { category: "其他", checked: false },
     journals: { text: "" },
