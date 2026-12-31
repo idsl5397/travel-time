@@ -8,15 +8,17 @@ import { formatRange, toISODate } from "../lib/date.js";
 import { directionsUrl } from "../lib/maps.js";
 import { nextStop, stopsOfDay } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
+import { useLongPress } from "../lib/useLongPress.js";
 
 /** 首頁最上面：旅行中直接告訴你下一站，出發前提醒行李 */
-export default function TripHero({ trip, data }) {
+export default function TripHero({ trip, data, onLongPress }) {
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
         const timer = setInterval(() => setNow(new Date()), 60000);
         return () => clearInterval(timer);
     }, []);
 
+    const press = useLongPress(onLongPress);
     const ongoing = trip.status.kind === "ongoing";
     const today = stopsOfDay(data.stops, trip.id, toISODate(now));
     const next = nextStop(today, now);
@@ -25,7 +27,7 @@ export default function TripHero({ trip, data }) {
     const url = next && directionsUrl(next);
 
     return (
-        <section className="hero">
+        <section className="hero pressable" {...press}>
             <a className="hero-top" href={tripHref(trip.id)}>
                 <Cover index={trip.cover} />
                 <Cat size={100} pose={ongoing ? "wave" : "suitcase"} />

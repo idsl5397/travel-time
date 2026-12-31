@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import Account from "../components/Account.jsx";
 import Cover from "../components/Cover.jsx";
 import Cat from "../components/Cat.jsx";
+import DeleteTripSheet from "../components/DeleteTripSheet.jsx";
 import TripForm from "../components/TripForm.jsx";
 import TripHero from "../components/TripHero.jsx";
 import Welcome from "../components/Welcome.jsx";
@@ -10,10 +11,13 @@ import { formatRange } from "../lib/date.js";
 import { tripStatus } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
 import { useAccount } from "../lib/store.js";
+import { useLongPress } from "../lib/useLongPress.js";
 
 export default function TripsPage({ data }) {
     const { user } = useAccount();
     const [adding, setAdding] = useState(false);
+    const [deletingId, setDeletingId] = useState(null); // 長按的旅程，等待確認刪除
+    const deleting = data.trips.find((t) => t.id === deletingId);
     const trips = data.trips.map((t) => ({ ...t, status: tripStatus(t) }));
     const [current, ...later] = trips.filter((t) => t.status.kind !== "past").sort((a, b) => a.startDate.localeCompare(b.startDate));
     const past = trips.filter((t) => t.status.kind === "past").sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -43,10 +47,11 @@ export default function TripsPage({ data }) {
                 </div>
             )}
 
-            {current && <TripHero trip={current} data={data} />}
-            <TripList title="接下來的旅程" trips={later} data={data} />
-            <TripList title="去過的" trips={past} data={data} />
+            {current && <TripHero key={current.id} trip={current} data={data} onLongPress={() => setDeletingId(current.id)} />}
+            <TripList title="接下來的旅程" trips={later} data={data} onLongPress={setDeletingId} />
+            <TripList title="去過的" trips={past} data={data} onLongPress={setDeletingId} />
 
+            {deleting && <DeleteTripSheet key={deleting.id} trip={deleting} data={data} onClose={() => setDeletingId(null)} />}
             {adding && (
                 <TripForm onClose={() => setAdding(false)} onSaved={(id) => { window.location.hash = tripHref(id); }} />
             )}
@@ -54,29 +59,33 @@ export default function TripsPage({ data }) {
     );
 }
 
-function TripList({ title, trips, data }) {
+function TripList({ title, trips, data, onLongPress }) {
     if (!trips.length) return null;
     return (
         <>
             <h2 className="section-title">{title}</h2>
             <ul className="trip-list">
-                {trips.map((t) => {
-                    const stops = data.stops.filter((s) => s.tripId === t.id).length;
-                    return (
-                        <li key={t.id}>
-                            <a className="trip-card" href={tripHref(t.id)}>
-                                <Cover index={t.cover} />
-                                {t.status.kind !== "past" && <span className={`pill ${t.status.kind}`}>{t.status.label}</span>}
-                                <div className="trip-card-body">
-                                    <h3>{t.title}</h3>
-                                    <p className="muted">{t.destination && !t.title.includes(t.destination) && `${t.destination}・`}{formatRange(t.startDate, t.endDate)}</p>
-                                    <p className="muted">{stops ? `${stops} 個行程` : "還沒排行程"}</p>
-                                </div>
-                            </a>
-                        </li>
-                    );
-                })}
+                {trips.map((t) => (
+                    <TripCard key={t.id} trip={t} stops={data.stops.filter((s) => s.tripId === t.id).length} onLongPress={() => onLongPress(t.id)} />
+                ))}
             </ul>
         </>
+    );
+}
+
+function TripCard({ trip, stops, onLongPress }) {
+    const press = useLongPress(onLongPress);
+    return (
+        <li>
+            <a className="trip-card pressable" href={tripHref(trip.id)} {...press}>
+                <Cover index={trip.cover} />
+                {trip.status.kind !== "past" && <span className={`pill ${trip.status.kind}`}>{trip.status.label}</span>}
+                <div className="trip-card-body">
+                    <h3>{trip.title}</h3>
+                    <p className="muted">{trip.destination && !trip.title.includes(trip.destination) && `${trip.destination}・`}{formatRange(trip.startDate, trip.endDate)}</p>
+                    <p className="muted">{stops ? `${stops} 個行程` : "還沒排行程"}</p>
+                </div>
+            </a>
+        </li>
     );
 }

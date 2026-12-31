@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { eachDay, toISODate } from "../src/lib/date.js";
 import {
-    emptyData, mergeItems, migrateLegacy, moveStop, nextStop, placeStop, stopsOfDay, tripDates, tripStatus, visibleDates,
+    emptyData, mergeItems, migrateLegacy, moveStop, nextStop, ownsTrip, placeStop, stopsOfDay, tripDates, tripStatus, visibleDates,
 } from "../src/lib/model.js";
 
 const D = "2026-03-14";
@@ -90,4 +90,12 @@ test("舊資料匯入：一筆都不能少", () => {
 test("沒有舊資料或資料損壞時不建立旅程", () => {
     assert.equal(migrateLegacy({}).trips.length, 0);
     assert.equal(migrateLegacy({ markers: "x", items: [null], notes: null }).trips.length, 0);
+});
+
+test("只有建立者能刪除旅程；還沒同步過的一定是自己的", () => {
+    const data = { ...emptyData(), members: [{ tripId: "t", userId: "a", role: "owner" }, { tripId: "t", userId: "b", role: "editor" }] };
+    assert.equal(ownsTrip(data, "t", "a"), true);
+    assert.equal(ownsTrip(data, "t", "b"), false);
+    assert.equal(ownsTrip(data, "t", undefined), false);
+    assert.equal(ownsTrip(data, "new", undefined), true);
 });

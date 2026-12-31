@@ -78,6 +78,12 @@ export function tripStatus(trip, today = toISODate()) {
     return { kind: "ongoing", label: `旅行中・第 ${diffDays(trip.startDate, today) + 1} 天` };
 }
 
+/** 是不是這趟旅程的建立者。還沒同步過的旅程沒有成員資料，一定是自己建的 */
+export function ownsTrip(data, tripId, userId) {
+    const members = data.members.filter((m) => m.tripId === tripId);
+    return !members.length || members.some((m) => m.userId === userId && m.role === "owner");
+}
+
 /** 今天的下一站：還沒結束的第一個有時間的行程；都沒有時間可比時，給第一個沒填時間的 */
 export function nextStop(today, now = new Date()) {
     const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;

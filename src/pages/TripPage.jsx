@@ -9,7 +9,7 @@ import MapTab from "./MapTab.jsx";
 import PackTab from "./PackTab.jsx";
 import MoneyTab from "./MoneyTab.jsx";
 import { formatRange, toISODate } from "../lib/date.js";
-import { tripDates, visibleDates } from "../lib/model.js";
+import { ownsTrip, tripDates, visibleDates } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
 import { useWide } from "../lib/useWide.js";
 import { removeTrip, useAccount } from "../lib/store.js";
@@ -30,8 +30,7 @@ export default function TripPage({ trip, tab, data }) {
     const [editing, setEditing] = useState(false);
     const [companions, setCompanions] = useState(false);
     const members = data.members.filter((m) => m.tripId === trip.id);
-    // 還沒同步過的旅程沒有成員資料，一定是自己建的
-    const isOwner = !members.length || members.some((m) => m.userId === user?.id && m.role === "owner");
+    const isOwner = ownsTrip(data, trip.id, user?.id);
     const [picked, setPicked] = useState(toISODate);
     const allDates = tripDates(trip, data);
     // 旅行中預設看今天；其餘時候（或日期被改掉）看第一天
