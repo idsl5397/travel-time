@@ -5,7 +5,7 @@ export const CATEGORIES = ["證件", "電子產品", "衣物", "盥洗用品", "
 export const TABLES = ["trips", "stops", "items", "journals", "expenses"];
 const LONG_TRIP = 31;
 
-export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [], expenses: [], members: [] });
+export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [], expenses: [], members: [], profiles: [] });
 
 export function newId() {
     // randomUUID 只在 https / localhost 有；用區網 IP 開啟時要自己產生

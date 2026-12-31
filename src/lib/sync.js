@@ -91,5 +91,5 @@ export async function syncOnce(remote, store) {
             .filter(([id, p]) => start.pending[t][id] !== p));
     }
     const pushed = merge(server, start.data, pushing);
-    store.set({ data: { ...now.data, ...merge(pushed, now.data, left), members: server.members ?? [] }, pending: left });
+    store.set({ data: { ...now.data, ...merge(pushed, now.data, left), members: server.members ?? [], profiles: server.profiles ?? [] }, pending: left });
 }

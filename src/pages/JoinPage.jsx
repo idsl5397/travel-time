@@ -82,7 +82,7 @@ export default function JoinPage({ token }) {
                         <button type="button" className="btn primary" onClick={join} disabled={state === "joining"}>
                             {state === "joining" ? "正在加入…" : "加入旅程"}
                         </button>
-                        <p className="muted">旅伴會看到你的 Google 名稱。</p>
+                        <p className="muted">旅伴會看到你的名字和頭像，加入後可以在設定裡改。</p>
                     </>
                 )}
             </>

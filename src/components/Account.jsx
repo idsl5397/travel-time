@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { LogOut, RefreshCw } from "lucide-react";
+import { LogOut, Pencil, RefreshCw } from "lucide-react";
+import Avatar from "./Avatar.jsx";
 import PasskeyHint from "./PasskeyHint.jsx";
+import ProfileForm from "./ProfileForm.jsx";
 import Version from "./Version.jsx";
 import Sheet from "./Sheet.jsx";
 import { canSignIn, signIn, signOut, syncNow, useAccount } from "../lib/store.js";
@@ -16,33 +18,47 @@ const STATUS = {
 export default function Account() {
     const { user, status, waiting } = useAccount();
     const [open, setOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
     const [leaving, setLeaving] = useState(false);
     if (!canSignIn) return null;
 
+    const close = () => {
+        setOpen(false);
+        setEditing(false);
+    };
     const alert = ["offline", "auth", "error"].includes(status);
     const leave = async () => {
         setLeaving(true);
         const done = await signOut();
         setLeaving(false);
-        if (done) setOpen(false);
+        if (done) close();
     };
 
     return (
         <>
             {user ? (
-                <button type="button" className={alert ? "avatar alert" : "avatar"} onClick={() => setOpen(true)}
-                    aria-label={alert ? "帳號，同步需要注意" : "帳號"}>
-                    {[...user.name][0]?.toUpperCase()}
+                <button type="button" className="avatar-btn" onClick={() => setOpen(true)}
+                    aria-label={alert ? "設定，同步需要注意" : "設定"}>
+                    <Avatar person={user} className={alert ? "alert" : ""} />
                 </button>
             ) : (
                 <button type="button" className="btn" onClick={() => setOpen(true)}>登入</button>
             )}
-            {open && (
-                <Sheet title={user ? "帳號" : "登入"} onClose={() => setOpen(false)}>
+            {open && user && editing && (
+                <Sheet key="profile" title="個人檔案" onClose={close}>
+                    <ProfileForm user={user} onDone={() => setEditing(false)} />
+                </Sheet>
+            )}
+            {open && !(user && editing) && (
+                <Sheet key="settings" title={user ? "設定" : "登入"} onClose={close}>
                     <div className="account">
                         {user ? (
                             <>
-                                <div><b>{user.name}</b><span className="muted">{user.email}</span></div>
+                                <button type="button" className="profile-card" onClick={() => setEditing(true)}>
+                                    <Avatar person={user} />
+                                    <span><b>{user.name}</b><span className="muted">{user.email}</span></span>
+                                    <span className="edit"><Pencil size={16} />編輯</span>
+                                </button>
                                 <p role="status">
                                     {STATUS[status]}{waiting > 0 && status !== "syncing" && `（${waiting} 筆待上傳）`}
                                 </p>

@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Copy, Link, LogOut, Share2, UserMinus } from "lucide-react";
+import Avatar from "./Avatar.jsx";
 import PasskeyHint from "./PasskeyHint.jsx";
 import Sheet from "./Sheet.jsx";
 import { createInvite, inviteUrl, removeMember, revokeInvite } from "../lib/companions.js";
-import { canSignIn, flushChanges, signIn, syncNow, useAccount } from "../lib/store.js";
+import { canSignIn, flushChanges, signIn, syncNow, useAccount, useData } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 export default function CompanionsSheet({ trip, members, isOwner, onClose }) {
     const { user } = useAccount();
+    const { profiles } = useData();
     const [url, setUrl] = useState("");
     const [busy, setBusy] = useState(false);
     const [asking, setAsking] = useState(null); // 等待確認要移除的 userId
@@ -72,7 +74,7 @@ export default function CompanionsSheet({ trip, members, isOwner, onClose }) {
                         const removable = m.role !== "owner" && (isOwner || me);
                         return (
                             <li key={m.userId}>
-                                <span className="avatar" aria-hidden="true">{[...m.name][0]?.toUpperCase()}</span>
+                                <Avatar person={{ ...profiles.find((p) => p.userId === m.userId), name: m.name }} />
                                 <b>{m.name || "旅伴"}{me && "（你）"}</b>
                                 {m.role === "owner" && <span className="muted">建立者</span>}
                                 {removable && asking !== m.userId && (

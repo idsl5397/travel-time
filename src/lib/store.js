@@ -16,7 +16,7 @@ const RETRY_DELAY = 30000;
 
 const remote = supabase && createRemote(supabase, () => user.id);
 const listeners = new Set();
-let user = readJSON(USER_KEY); // { id, email, name }；離線時登入憑證可能過期，仍要能看自己的資料
+let user = readJSON(USER_KEY); // { id, email, name, picture }，名字和頭像是 Google 的；離線時登入憑證可能過期，仍要能看自己的資料
 let { data, pending } = load(user);
 let status = "idle"; // idle | syncing | offline | auth（要重新登入） | error
 // 從 Google 登入回來，網址會帶 code，要等它換成登入狀態
@@ -70,7 +70,14 @@ function load(u) {
 }
 
 function makeAccount() {
-    return { user, status, waiting: countPending(pending), loading: loadingReason() };
+    return { user: withProfile(user), status, waiting: countPending(pending), loading: loadingReason() };
+}
+
+/** 自訂的名字和頭像優先，沒設定就用 Google 的 */
+function withProfile(u) {
+    if (!u) return null;
+    const mine = data.profiles.find((p) => p.userId === u.id);
+    return { ...u, googleName: u.name, name: mine?.name || u.name, avatar: mine?.avatar ?? "", picture: u.picture ?? "" };
 }
 
 /** 還不知道有沒有旅程時的原因：signin | first；其他情況為 null */
@@ -193,11 +200,14 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- 登入 ----------
 
+let refreshed = null; // 這次打開已經更新過頭像的帳號
+
 function enter(authUser) {
     const next = {
         id: authUser.id,
         email: authUser.email ?? "",
-        name: authUser.user_metadata?.full_name ?? authUser.email ?? "",
+        name: authUser.user_metadata?.full_name || authUser.email?.split("@")[0] || "",
+        picture: authUser.user_metadata?.avatar_url ?? authUser.user_metadata?.picture ?? "",
     };
     if (user?.id !== next.id) {
         const local = user ? null : data;
@@ -205,10 +215,34 @@ function enter(authUser) {
         user = next;
         ({ data, pending } = load(user));
         if (local?.trips.length) adopt(local);
+    } else if (user.name !== next.name || user.picture !== next.picture) {
+        write(USER_KEY, next);
+        user = next;
     }
     emit();
     scheduleSync(0);
     listenForChanges();
+    if (refreshed !== next.id) {
+        refreshed = next.id;
+        // 讓旅伴看到最新的 Google 頭像；失敗不影響使用，下次打開再試
+        remote.saveProfile().catch((err) => console.error("更新 Google 頭像失敗", err));
+    }
+}
+
+/** 存自己的名字和頭像（要連網）。空字串代表改回 Google 的 */
+export async function saveProfile(name, avatar) {
+    const uid = user.id;
+    const saved = await remote.saveProfile(name, avatar);
+    if (user?.id !== uid) return;
+    const shown = saved.name || user.name;
+    apply({
+        data: {
+            ...data,
+            profiles: [...data.profiles.filter((p) => p.userId !== uid), saved],
+            members: data.members.map((m) => (m.userId === uid ? { ...m, name: shown } : m)),
+        },
+        pending,
+    });
 }
 
 /** 把登入前在這台裝置建立的旅程併進帳號，並留一份備份 */

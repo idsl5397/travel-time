@@ -69,6 +69,21 @@ button { cursor: pointer; border: 0; background: none; }
 .home-actions { display: flex; align-items: center; gap: 8px; }
 .avatar { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lime); color: var(--ink); font-weight: 700; }
 .avatar.alert::after { content: ""; position: absolute; top: 0; right: 0; width: 13px; height: 13px; border: 2px solid var(--bg); border-radius: 50%; background: #c96a10; }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.avatar.cat { background: #cfe8f3; }
+.avatar.cat img { object-fit: contain; padding: 8%; }
+.avatar.large { width: 96px; height: 96px; margin: 0 auto; font-size: 2.25rem; }
+.avatar-btn { border-radius: 50%; }
+.profile-card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: var(--surface); text-align: left; }
+.profile-card > span:nth-child(2) { flex: 1; min-width: 0; }
+.profile-card .edit { display: flex; align-items: center; gap: 4px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+.avatar-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 10px; }
+.avatar-options label { position: relative; display: grid; justify-items: center; cursor: pointer; }
+.avatar-options input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.avatar-options span { width: 56px; height: 56px; }
+.avatar-options .upload span { display: grid; place-items: center; border: 2px dashed var(--muted); border-radius: 50%; }
+.avatar-options input:checked + .avatar { outline: 3px solid var(--primary); outline-offset: 2px; }
+.avatar-options input:focus-visible + span { box-shadow: 0 0 0 8px #f23a00; }
 .account { display: grid; gap: 16px; }
 .account b, .account .muted { display: block; overflow-wrap: anywhere; }
 .section-title { font-size: 1.125rem; margin: 28px 0 12px; }

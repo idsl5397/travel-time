@@ -13,6 +13,7 @@ const COLUMNS = {
     },
     items: { id: "id", tripId: "trip_id", text: "text", category: "category", checked: "checked" },
     members: { tripId: "trip_id", userId: "user_id", role: "role", name: "name" },
+    profiles: { userId: "user_id", name: "name", avatar: "avatar", picture: "picture" },
     expenses: {
         id: "id", tripId: "trip_id", title: "title", category: "category", amount: "amount", currency: "currency",
         payer: "payer", split: "split", date: "date", createdAt: "created_at",
@@ -28,7 +29,7 @@ const DEFAULTS = {
 };
 // 資料表名稱與排序欄位（分頁需要固定順序）
 const SOURCE = { members: "trip_members" };
-const ORDER = { journals: ["trip_id", "date"], members: ["trip_id", "user_id"] };
+const ORDER = { journals: ["trip_id", "date"], members: ["trip_id", "user_id"], profiles: ["user_id"] };
 const PAGE = 1000; // Supabase 一次最多回 1000 筆
 const CHUNK = 100;
 
@@ -72,8 +73,12 @@ export function createRemote(client, getUserId) {
     };
 
     return {
+        /** null 代表不變；兩個都不給時只更新 Google 頭像 */
+        async saveProfile(name = null, avatar = null) {
+            return fromRow("profiles", await ok(client.rpc("save_profile", { p_name: name, p_avatar: avatar })));
+        },
         async fetchAll() {
-            const names = [...TABLES, "members"];
+            const names = [...TABLES, "members", "profiles"];
             const tables = await Promise.all(names.map(fetchTable));
             return Object.fromEntries(names.map((t, i) => [t, tables[i]]));
         },
