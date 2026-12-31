@@ -28,7 +28,7 @@ export default function TripHero({ trip, data }) {
         <section className="hero">
             <a className="hero-top" href={tripHref(trip.id)}>
                 <Cover index={trip.cover} />
-                <Cat size={88} happy={ongoing} />
+                <Cat size={100} pose={ongoing ? "wave" : "suitcase"} />
                 <span className={`pill ${trip.status.kind}`}>{trip.status.label}</span>
             </a>
             <div className="hero-body">

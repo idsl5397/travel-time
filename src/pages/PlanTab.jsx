@@ -19,7 +19,7 @@ export default function PlanTab({ trip, data, date, allDates }) {
                     onMove={(from, to) => reorderStop(trip.id, date, from, to)} />
             ) : (
                 <div className="empty slim">
-                    <Cat size={110} />
+                    <Cat size={130} pose="sleep" />
                     <h2>這天還沒有安排</h2>
                     <p>先加一個最想去的地方，其他再慢慢補。</p>
                     <button type="button" className="btn primary" onClick={add}><Plus size={18} />新增行程</button>

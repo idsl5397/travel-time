@@ -348,8 +348,16 @@ textarea { resize: vertical; display: block; line-height: 1.6; }
   .tabs { width: 380px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cat-tail { transform-origin: 118px 178px; animation: wag 2.4s ease-in-out infinite; }
-  @keyframes wag { 50% { transform: rotate(-9deg); } }
+  .cat { transform-origin: 50% 100%; animation: breathe 3s ease-in-out infinite; }
+  .cat-wave { animation: sway 2.4s ease-in-out infinite; }
+  .cat-sleep { animation-duration: 4.5s; }
+  .cat-suitcase { animation: wiggle 4s ease-in-out infinite; }
+  .cat-coin { animation: sway 3.4s ease-in-out infinite; }
+  .cat-cheer { animation: jump 1.3s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(1.015, 0.97); } }
+  @keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+  @keyframes wiggle { 0%, 70%, 100% { transform: none; } 76%, 88% { transform: rotate(-3deg); } 82%, 94% { transform: rotate(3deg); } }
+  @keyframes jump { 0%, 100% { transform: scale(1.04, 0.94); } 45% { transform: translateY(-8px); } }
   .sheet { animation: rise 0.22s ease-out; }
   @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 }

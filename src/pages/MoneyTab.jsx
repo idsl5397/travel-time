@@ -50,14 +50,14 @@ export default function MoneyTab({ trip, data }) {
         <>
             {expenses.length === 0 ? (
                 <div className="empty slim">
-                    <Cat size={110} />
+                    <Cat size={130} pose="coin" />
                     <h2>還沒有花費</h2>
                     <p>{together ? "記下誰付了什麼，最後會算好誰該給誰多少。" : "記下這趟花了什麼。邀請旅伴後，還能一起分帳。"}</p>
                     <button type="button" className="btn primary" onClick={add}><Plus size={18} />記一筆</button>
                 </div>
             ) : (
                 <section className="pack-hero money-hero">
-                    <Cat size={84} happy={transfers.length === 0} />
+                    <Cat size={92} pose={together && !transfers.length && !missing.length ? "cheer" : "coin"} />
                     <div>
                         <span>這趟總共花了</span>
                         <strong>{formatMoney(total)}</strong>

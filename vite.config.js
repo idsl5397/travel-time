@@ -17,7 +17,7 @@ export default defineConfig({
               "icon-1024.png",
               "apple-touch-icon.png",
               "logo.png",
-              "logo-cat.svg",
+              "cats/*.webp",
           ],
           workbox: {
               // 中文字型檔案多，用到才下載，之後離線也能用

@@ -92,7 +92,7 @@ export default function JoinPage({ token }) {
     return (
         <main className="page join">
             <div className="empty">
-                <div className="empty-art"><Cover index={info?.cover ?? 0} /><Cat size={110} happy={Boolean(info)} /></div>
+                <div className="empty-art"><Cover index={info?.cover ?? 0} /><Cat size={124} pose={info ? "wave" : "sit"} /></div>
                 {body}
             </div>
         </main>
