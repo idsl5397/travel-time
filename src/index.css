@@ -24,7 +24,7 @@
 body {
   /* 淡淡的雲和航線，呼應 logo */
   background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='280'%3E%3Cg fill='%23fff' opacity='.5'%3E%3Cpath d='M30 70a14 14 0 0 1 13-14 20 20 0 0 1 37-3 15 15 0 0 1 24 17zM200 200a11 11 0 0 1 10-11 16 16 0 0 1 29-2 12 12 0 0 1 19 13z'/%3E%3C/g%3E%3Cpath d='M90 190Q150 90 262 84' fill='none' stroke='%23fff' stroke-width='4' stroke-dasharray='1 12' stroke-linecap='round' opacity='.7'/%3E%3C/svg%3E");
-  margin: 0; -webkit-tap-highlight-color: transparent; }
+  min-height: 100dvh; margin: 0; -webkit-tap-highlight-color: transparent; }
 body.no-scroll { overflow: hidden; }
 h1, h2, h3, p, ul, ol, fieldset, legend { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
