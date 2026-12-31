@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronLeft, Luggage, Map, Pencil, Route } from "lucide-react";
+import { ChevronLeft, Luggage, Map, Pencil, Route, Users } from "lucide-react";
+import CompanionsSheet from "../components/CompanionsSheet.jsx";
 import TripForm from "../components/TripForm.jsx";
 import DayStrip from "../components/DayStrip.jsx";
 import PlanTab from "./PlanTab.jsx";
@@ -9,7 +10,7 @@ import { formatRange, toISODate } from "../lib/date.js";
 import { tripDates, visibleDates } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
 import { useWide } from "../lib/useWide.js";
-import { removeTrip } from "../lib/store.js";
+import { removeTrip, useAccount } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 const TABS = [
@@ -22,7 +23,12 @@ export default function TripPage({ trip, tab, data }) {
     const wide = useWide();
     // 寬螢幕的行程頁已經包含地圖
     const view = wide && tab === "map" ? "plan" : tab;
+    const { user } = useAccount();
     const [editing, setEditing] = useState(false);
+    const [companions, setCompanions] = useState(false);
+    const members = data.members.filter((m) => m.tripId === trip.id);
+    // 還沒同步過的旅程沒有成員資料，一定是自己建的
+    const isOwner = !members.length || members.some((m) => m.userId === user?.id && m.role === "owner");
     const [picked, setPicked] = useState(toISODate);
     const allDates = tripDates(trip, data);
     // 旅行中預設看今天；其餘時候（或日期被改掉）看第一天
@@ -45,6 +51,10 @@ export default function TripPage({ trip, tab, data }) {
                         <h1>{trip.title}</h1>
                         <p>{formatRange(trip.startDate, trip.endDate)}</p>
                     </div>
+                    <button type="button" className="people-btn" onClick={() => setCompanions(true)}
+                        aria-label={members.length > 1 ? `旅伴，共 ${members.length} 人` : "邀請旅伴"}>
+                        <Users size={20} />{members.length > 1 ? members.length : "邀請"}
+                    </button>
                     <button type="button" className="icon-btn" onClick={() => setEditing(true)} aria-label="編輯旅程">
                         <Pencil size={20} />
                     </button>
@@ -73,7 +83,8 @@ export default function TripPage({ trip, tab, data }) {
                 ))}
             </nav>
 
-            {editing && <TripForm trip={trip} onClose={() => setEditing(false)} onDelete={remove} />}
+            {editing && <TripForm trip={trip} onClose={() => setEditing(false)} onDelete={isOwner ? remove : undefined} companions={members.length - 1} />}
+            {companions && <CompanionsSheet trip={trip} members={members} isOwner={isOwner} onClose={() => setCompanions(false)} />}
         </>
     );
 }

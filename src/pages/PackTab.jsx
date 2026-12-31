@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ListPlus, Plus, X } from "lucide-react";
+import { Check, ListPlus, Plus, User, Users, X } from "lucide-react";
 import FlightProgress from "../components/FlightProgress.jsx";
 import Ghost from "../components/Ghost.jsx";
 import { CategoryIcon } from "../components/Icons.jsx";
@@ -15,7 +15,12 @@ export default function PackTab({ trip, data }) {
     const [only, setOnly] = useState(null); // 只看某一類；null 為全部
     const [hideDone, setHideDone] = useState(false);
     const [importing, setImporting] = useState(false);
-    const items = data.items.filter((i) => i.tripId === trip.id);
+    const [scope, setScope] = useState("mine");
+    const everything = data.items.filter((i) => i.tripId === trip.id);
+    // 有旅伴時才分成個人和共用
+    const split = data.members.filter((m) => m.tripId === trip.id).length > 1 || everything.some((i) => i.shared);
+    const shared = split && scope === "shared";
+    const items = everything.filter((i) => Boolean(i.shared) === shared);
     const packed = items.filter((i) => i.checked);
     const left = items.length - packed.length;
     // 某一類被刪光時自動回到全部
@@ -30,7 +35,7 @@ export default function PackTab({ trip, data }) {
         e.preventDefault();
         const name = text.trim();
         if (!name) return;
-        if (!addItems(trip.id, [{ text: name, category }])) return showToast(`清單裡已經有「${name}」`);
+        if (!addItems(trip.id, [{ text: name, category }], shared)) return showToast(`清單裡已經有「${name}」`);
         setText("");
         if (filter && filter !== category) setOnly(category);
     };
@@ -48,6 +53,12 @@ export default function PackTab({ trip, data }) {
 
     return (
         <>
+            {split && (
+                <div className="segments" role="group" aria-label="行李清單">
+                    <button type="button" aria-pressed={!shared} onClick={() => setScope("mine")}><User size={18} />我的</button>
+                    <button type="button" aria-pressed={shared} onClick={() => setScope("shared")}><Users size={18} />大家共用</button>
+                </div>
+            )}
             {items.length > 0 && (
                 <section className="pack-hero">
                     <Ghost size={84} happy={left === 0} />
@@ -83,8 +94,8 @@ export default function PackTab({ trip, data }) {
             {items.length === 0 ? (
                 <div className="empty slim">
                     <Ghost size={110} />
-                    <h2>行李清單是空的</h2>
-                    <p>從模板或之前的旅程帶入，再刪改成這趟要的。</p>
+                    <h2>{shared ? "還沒有共用的東西" : "行李清單是空的"}</h2>
+                    <p>{shared ? "雨傘、轉接頭這類一起帶的東西放這裡，誰收好了就勾起來。" : "從模板或之前的旅程帶入，再刪改成這趟要的。"}</p>
                     <button type="button" className="btn primary" onClick={() => setImporting(true)}><ListPlus size={18} />帶入清單</button>
                 </div>
             ) : (
@@ -117,15 +128,15 @@ export default function PackTab({ trip, data }) {
                 <div className="pack-actions">
                     <button type="button" className="btn" onClick={() => setImporting(true)}><ListPlus size={18} />帶入清單</button>
                     {packed.length > 0 && <button type="button" className="btn" onClick={uncheckAll}>全部取消勾選</button>}
-                    <button type="button" className="btn danger" onClick={() => clear(items, "已清空行李清單")}>清空</button>
+                    <button type="button" className="btn danger" onClick={() => clear(items, shared ? "已清空共用清單" : "已清空行李清單")}>清空</button>
                 </div>
             )}
-            {importing && <ImportSheet trip={trip} data={data} onClose={() => setImporting(false)} />}
+            {importing && <ImportSheet trip={trip} data={data} shared={shared} onClose={() => setImporting(false)} />}
         </>
     );
 }
 
-function ImportSheet({ trip, data, onClose }) {
+function ImportSheet({ trip, data, shared, onClose }) {
     const others = data.trips
         .filter((t) => t.id !== trip.id)
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
@@ -133,7 +144,7 @@ function ImportSheet({ trip, data, onClose }) {
         .filter((t) => t.items.length > 0);
 
     const pick = (source) => {
-        const n = addItems(trip.id, source.items);
+        const n = addItems(trip.id, source.items, shared);
         onClose();
         showToast(n ? `已加入 ${n} 樣` : "這些東西清單裡都有了");
     };

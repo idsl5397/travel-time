@@ -13,7 +13,7 @@ const USER_KEY = "travel_time_user";
 const SYNC_DELAY = 1000;
 const RETRY_DELAY = 30000;
 
-const remote = supabase && createRemote(supabase);
+const remote = supabase && createRemote(supabase, () => user.id);
 const listeners = new Set();
 let user = readJSON(USER_KEY); // { id, email, name }；離線時登入憑證可能過期，仍要能看自己的資料
 let { data, pending } = load(user);
@@ -107,8 +107,9 @@ export const canSignIn = Boolean(supabase);
 // ---------- 同步 ----------
 
 let timer;
-let running = false;
+let running = null;
 let again = false;
+let channel = null;
 
 function scheduleSync(delay) {
     if (!user || !remote) return;
@@ -116,14 +117,31 @@ function scheduleSync(delay) {
     timer = setTimeout(syncNow, delay);
 }
 
-export async function syncNow() {
-    if (!user || !remote) return;
-    if (running) {
-        again = true;
-        return;
-    }
+/** 立即同步；已經在同步時，等那一次結束後會自動再跑一次 */
+export function syncNow() {
+    if (!user || !remote) return Promise.resolve();
+    if (running) again = true;
+    else running = runSync();
+    return running;
+}
+
+/** 確保目前的修改都已上傳，回傳是否成功 */
+export async function flushChanges() {
+    if (countPending(pending)) await syncNow();
+    if (countPending(pending)) await syncNow();
+    return countPending(pending) === 0;
+}
+
+/** 旅伴一改就通知這裡更新 */
+function listenForChanges() {
+    if (channel) return;
+    channel = supabase.channel("travel-time")
+        .on("postgres_changes", { event: "*", schema: "public" }, () => scheduleSync(400))
+        .subscribe();
+}
+
+async function runSync() {
     clearTimeout(timer);
-    running = true;
     const uid = user.id;
     status = "syncing";
     emit();
@@ -146,7 +164,7 @@ export async function syncNow() {
         // 資料庫回報的錯誤會有代碼，沒有代碼的是連不上
         result = err.code ? "error" : "offline";
     }
-    running = false;
+    running = null;
     status = result;
     emit();
     if (again) {
@@ -179,6 +197,7 @@ function enter(authUser) {
     }
     emit();
     scheduleSync(0);
+    listenForChanges();
 }
 
 /** 把登入前在這台裝置建立的旅程併進帳號，並留一份備份 */
@@ -207,6 +226,8 @@ export async function signOut() {
         showToast("還有變更沒上傳，連上網路同步後再登出");
         return false;
     }
+    await supabase.removeAllChannels();
+    channel = null;
     const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
         showToast("登出失敗，請確認網路後再試");
@@ -294,8 +315,9 @@ export function saveJournal(tripId, date, text) {
 }
 
 /** 回傳實際加入的數量 */
-export function addItems(tripId, incoming) {
-    const added = mergeItems(data.items.filter((i) => i.tripId === tripId), incoming, tripId);
+export function addItems(tripId, incoming, shared = false) {
+    const existing = data.items.filter((i) => i.tripId === tripId && Boolean(i.shared) === shared);
+    const added = mergeItems(existing, incoming, tripId, shared);
     if (added.length) commit({ ...data, items: [...data.items, ...added] });
     return added.length;
 }

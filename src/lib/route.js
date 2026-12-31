@@ -13,6 +13,7 @@ export const tripHref = (id, tab = "plan") => `#/trip/${id}/${tab}`;
 export function useRoute() {
     const hash = useSyncExternalStore(subscribe, () => window.location.hash);
     const [, page, id, tab] = hash.split("/");
+    if (page === "join" && id) return { tripId: null, tab: "plan", token: id };
     if (page !== "trip" || !id) return { tripId: null, tab: "plan" };
     return { tripId: id, tab: TABS.includes(tab) ? tab : "plan" };
 }

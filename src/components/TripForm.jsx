@@ -7,11 +7,12 @@ import { COVERS } from "../lib/covers.js";
 import { MAX_DAYS, addDays, diffDays, toISODate } from "../lib/date.js";
 import { saveTrip } from "../lib/store.js";
 
-export default function TripForm({ trip, onClose, onSaved, onDelete }) {
+export default function TripForm({ trip, onClose, onSaved, onDelete, companions = 0 }) {
     const [form, setForm] = useState(() => ({
         title: "", destination: "", destLat: null, destLng: null, destZoom: null,
         startDate: toISODate(), endDate: addDays(toISODate(), 2), cover: 0, ...trip,
     }));
+    const [confirming, setConfirming] = useState(false);
     const [error, setError] = useState("");
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -68,9 +69,13 @@ export default function TripForm({ trip, onClose, onSaved, onDelete }) {
                     </div>
                 </fieldset>
                 {error && <p className="error" role="alert">{error}</p>}
+                {confirming && <p className="error" role="alert">{companions} 位旅伴也會看不到這趟旅程，他們的個人行李會一起刪除，無法復原。</p>}
                 <div className="form-actions">
                     {onDelete && (
-                        <button type="button" className="btn danger" onClick={onDelete}><Trash2 size={18} />刪除</button>
+                        <button type="button" className="btn danger" 
+                            onClick={() => (companions > 0 && !confirming ? setConfirming(true) : onDelete())}>
+                            <Trash2 size={18} />{confirming ? "確定刪除" : "刪除"}
+                        </button>
                     )}
                     <button className="btn primary">{trip ? "儲存" : "建立旅程"}</button>
                 </div>

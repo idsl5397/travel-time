@@ -5,7 +5,7 @@ export const CATEGORIES = ["證件", "電子產品", "衣物", "盥洗用品", "
 export const TABLES = ["trips", "stops", "items", "journals"];
 const LONG_TRIP = 31;
 
-export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [] });
+export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [], members: [] });
 
 export function newId() {
     // randomUUID 只在 https / localhost 有；用區網 IP 開啟時要自己產生
@@ -89,8 +89,8 @@ export function nextStop(today, now = new Date()) {
     return timed.find(notOver) ?? today.find((s) => !s.startTime && !s.endTime) ?? null;
 }
 
-/** 合併行李：同名的不重複加入 */
-export function mergeItems(existing, incoming, tripId) {
+/** 合併行李：同名的不重複加入；shared 為 true 是大家共用的 */
+export function mergeItems(existing, incoming, tripId, shared = false) {
     const seen = new Set(existing.map((i) => i.text));
     const added = [];
     for (const { text, category } of incoming) {
@@ -102,6 +102,7 @@ export function mergeItems(existing, incoming, tripId) {
             text,
             category: CATEGORIES.includes(category) ? category : "其他",
             checked: false,
+            shared,
         });
     }
     return added;

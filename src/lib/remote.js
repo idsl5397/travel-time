@@ -11,23 +11,33 @@ const COLUMNS = {
         startTime: "start_time", endTime: "end_time", note: "note", sort: "sort",
     },
     items: { id: "id", tripId: "trip_id", text: "text", category: "category", checked: "checked" },
+    members: { tripId: "trip_id", userId: "user_id", role: "role", name: "name" },
     journals: { tripId: "trip_id", date: "date", text: "text" },
 };
 const DEFAULTS = {
     trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null },
     stops: { location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", sort: 0 },
-    items: { category: "其他", checked: false },
+    items: { category: "其他", checked: false, shared: false },
     journals: { text: "" },
 };
+// 資料表名稱與排序欄位（分頁需要固定順序）
+const SOURCE = { members: "trip_members" };
+const ORDER = { journals: ["trip_id", "date"], members: ["trip_id", "user_id"] };
 const PAGE = 1000; // Supabase 一次最多回 1000 筆
 const CHUNK = 100;
 
-export const toRow = (table, obj) => Object.fromEntries(
-    Object.entries(COLUMNS[table]).map(([k, col]) => [col, obj[k] ?? DEFAULTS[table][k]]),
-);
+export function toRow(table, obj, userId) {
+    const row = Object.fromEntries(
+        Object.entries(COLUMNS[table]).map(([k, col]) => [col, obj[k] ?? DEFAULTS[table][k]]),
+    );
+    // 行李的 user_id 為空代表共用
+    if (table === "items") row.user_id = obj.shared ? null : userId;
+    return row;
+}
 
 export function fromRow(table, row) {
     const obj = Object.fromEntries(Object.entries(COLUMNS[table]).map(([k, col]) => [k, row[col]]));
+    if (table === "items") obj.shared = row.user_id === null;
     if (table === "journals") obj.id = journalId(obj.tripId, obj.date);
     return obj;
 }
@@ -40,12 +50,14 @@ async function ok(query) {
 
 const chunks = (rows) => Array.from({ length: Math.ceil(rows.length / CHUNK) }, (_, i) => rows.slice(i * CHUNK, (i + 1) * CHUNK));
 
-export function createRemote(client) {
+export function createRemote(client, getUserId) {
     const fetchTable = async (table) => {
         const rows = [];
         for (;;) {
-            let q = client.from(table).select(Object.values(COLUMNS[table]).join(","));
-            q = table === "journals" ? q.order("trip_id").order("date") : q.order("id");
+            const columns = Object.values(COLUMNS[table]);
+            if (table === "items") columns.push("user_id");
+            let q = client.from(SOURCE[table] ?? table).select(columns.join(","));
+            for (const col of ORDER[table] ?? ["id"]) q = q.order(col);
             const page = await ok(q.range(rows.length, rows.length + PAGE - 1));
             rows.push(...page);
             if (page.length < PAGE) return rows.map((r) => fromRow(table, r));
@@ -54,10 +66,10 @@ export function createRemote(client) {
 
     return {
         async fetchAll() {
-            const [trips, stops, items, journals] = await Promise.all(
-                ["trips", "stops", "items", "journals"].map(fetchTable),
+            const [trips, stops, items, journals, members] = await Promise.all(
+                ["trips", "stops", "items", "journals", "members"].map(fetchTable),
             );
-            return { trips, stops, items, journals };
+            return { trips, stops, items, journals, members };
         },
         async push({ insertTrips, updateTrips, upserts, deletes, deleteTrips }) {
             if (insertTrips.length) await ok(client.from("trips").insert(insertTrips.map((r) => toRow("trips", r))));
@@ -68,7 +80,7 @@ export function createRemote(client) {
             for (const [table, rows] of Object.entries(upserts)) {
                 const onConflict = table === "journals" ? "trip_id,date" : "id";
                 for (const part of chunks(rows)) {
-                    await ok(client.from(table).upsert(part.map((r) => toRow(table, r)), { onConflict }));
+                    await ok(client.from(table).upsert(part.map((r) => toRow(table, r, getUserId())), { onConflict }));
                 }
             }
             for (const table of ["stops", "items"]) {

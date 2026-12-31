@@ -67,7 +67,7 @@ button { cursor: pointer; border: 0; background: none; }
 .home-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; min-height: 44px; }
 .home-head h1 { display: flex; align-items: center; gap: 10px; font-size: 1.625rem; line-height: 1.2; white-space: nowrap; }
 .home-actions { display: flex; align-items: center; gap: 8px; }
-.avatar { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lime); color: var(--ink); font-weight: 700; }
+.avatar { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lime); color: var(--ink); font-weight: 700; }
 .avatar.alert::after { content: ""; position: absolute; top: 0; right: 0; width: 13px; height: 13px; border: 2px solid var(--bg); border-radius: 50%; background: #c96a10; }
 .account { display: grid; gap: 16px; }
 .account b, .account .muted { display: block; overflow-wrap: anywhere; }
@@ -92,6 +92,20 @@ button { cursor: pointer; border: 0; background: none; }
 .empty-art { position: relative; width: 100%; margin-bottom: 12px; }
 .empty .cover { height: 210px; border-radius: 24px; }
 .empty-art .ghost { position: absolute; left: 14%; bottom: 26px; }
+
+.join .btn { margin-top: 8px; }
+.join h1 { font-size: 1.625rem; line-height: 1.3; overflow-wrap: anywhere; }
+.people-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 99px; background: var(--primary-soft); color: var(--primary); font-weight: 700; white-space: nowrap; }
+.members { display: grid; gap: 8px; }
+.members li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 18px; background: var(--surface); }
+.members li > b { flex: 1; min-width: 0; }
+.confirm { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-bottom: 4px; }
+.confirm p { flex-basis: 100%; }
+.invite { display: grid; gap: 12px; }
+.invite-url { padding: 10px 14px; border-radius: 14px; background: var(--surface); font-size: 0.875rem; overflow-wrap: anywhere; user-select: all; }
+.segments { display: flex; gap: 4px; margin-bottom: 14px; padding: 5px; border-radius: 99px; background: var(--surface); box-shadow: var(--lift); }
+.segments button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 99px; }
+.segments [aria-pressed="true"] { background: var(--lime); font-weight: 700; }
 
 /* 首頁主角：目前或下一趟旅程 */
 .hero { background: var(--surface); border-radius: 28px; overflow: hidden; box-shadow: var(--lift); }

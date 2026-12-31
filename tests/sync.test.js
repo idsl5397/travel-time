@@ -131,6 +131,22 @@ test("旅程目的地能存能讀，舊旅程沒有目的地也能上傳", () =>
     assert.equal(toRow("trips", trip("t")).destination, "");
 });
 
+test("行李區分個人與共用", () => {
+    assert.equal(toRow("items", item("1"), "me").user_id, "me");
+    assert.equal(toRow("items", { ...item("1"), shared: true }, "me").user_id, null);
+    assert.equal(fromRow("items", { user_id: null }).shared, true);
+    assert.equal(fromRow("items", { user_id: "me" }).shared, false);
+});
+
+test("被移出旅程後，本機的旅程和未上傳修改都清掉，不會卡住", async () => {
+    const { a, b, c } = await pair();
+    b.edit((x) => ({ trips: x.trips.map((t) => ({ ...t, title: "改" })), items: [...x.items, item("3")] }));
+    const outside = { ...c, fetchAll: async () => emptyData() };
+    await b.sync(outside);
+    assert.deepEqual([b.data.trips.length, b.items().length, countPending(b.pending)], [0, 0, 0]);
+    assert.equal(a.data.trips[0].title, "t");
+});
+
 test("超過 1000 筆會分頁抓完", async () => {
     const rows = Array.from({ length: 2300 }, (_, i) => ({ id: String(i), trip_id: "t", text: "x" }));
     const client = {
