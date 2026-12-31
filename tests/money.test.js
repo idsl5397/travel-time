@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LEND, REFUND, REPAY, formatMoney, parseAmount, settle, shareOut, spent, summarize, toHome } from "../src/lib/money.js";
+import { COLLECT, FUND, LEND, REFUND, REPAY, fillShares, formatMoney, parseAmount, partsOf, settle, shareOut, spent, summarize, toHome } from "../src/lib/money.js";
 
 const exp = (id, amount, payer, split, more) => ({ id, amount, currency: "TWD", payer, split, category: "餐飲", ...more });
 const balances = (o) => new Map(Object.entries(o).map(([id, balance]) => [id, { balance }]));
@@ -112,5 +112,71 @@ test("餘數分配和結算不受輸入順序影響", () => {
     for (let k = 1; k < 9; k++) {
         const moved = [...list.slice(k), ...list.slice(0, k)].reverse().map((e) => ({ ...e, split: [...e.split].reverse() }));
         assert.deepEqual(result(moved), want);
+    }
+});
+
+test("各自金額：沒填的人平分剩下的，對不上會說差多少", () => {
+    const abc = ["a", "b", "c"];
+    assert.deepEqual(fillShares(1000, abc, { a: 400 }, "a"), { shares: { a: 400, b: 300, c: 300 }, left: 0 });
+    assert.deepEqual(fillShares(1000, abc, { a: 399 }, "c").shares, { a: 399, b: 300, c: 301 });
+    assert.deepEqual(fillShares(10.5, ["a", "b"], {}, "b").shares, { a: 5.25, b: 5.25 });
+    assert.equal(fillShares(1000, abc, { a: 400, b: 400, c: 100 }, "a").left, 100);
+    assert.equal(fillShares(1000, abc, { a: 1200 }, "a").left, -200);
+    assert.deepEqual(fillShares(500, ["a", "b"], { a: 500 }, "a").shares, { a: 500, b: 0 });
+});
+
+test("各自金額換算台幣後總和不變；分攤的人對不上時平分", () => {
+    const e = { split: ["a", "b", "c"], shares: { a: 1000, b: 2500, c: 1700 }, payer: "a" };
+    assert.deepEqual([...partsOf(e, 5200).values()], [1000, 2500, 1700]);
+    const jpy = [...partsOf(e, 1057).values()];
+    assert.equal(jpy.reduce((x, y) => x + y), 1057);
+    assert.deepEqual(jpy.slice(1), [508, 345]);
+    assert.deepEqual([...partsOf({ ...e, split: ["a", "b"] }, 100).values()], [50, 50]);
+    // 墊款人自己是 0 元時，零頭不算他的
+    assert.equal(partsOf({ split: ["a", "b", "c"], shares: { a: 0, b: 1, c: 2 }, payer: "a" }, 100).get("a"), 0);
+    const s = summarize([exp("1", 5200, "a", e.split, { shares: e.shares })], {}, "a");
+    assert.deepEqual(settle(s.people), [{ from: "b", to: "a", amount: 2500 }, { from: "c", to: "a", amount: 1700 }]);
+});
+
+const collect = (id, amount, split) => exp(id, amount, FUND, split, { category: COLLECT });
+
+test("公費：還沒結算時和一般的帳分開，結算後由保管人退回", () => {
+    const list = [
+        collect("1", 9000, ["a", "b", "c"]),
+        exp("2", 1200, FUND, ["a", "b", "c"]),
+        exp("3", 500, FUND, ["b"]),
+        exp("4", 300, "b", ["a", "b", "c"]),
+        exp("5", 200, FUND, ["b"], { category: REFUND }),
+    ];
+    const open = summarize(list, {}, "a", { holder: "a", closed: false });
+    assert.deepEqual([open.total, open.fund.in, open.fund.out, open.fund.left], [1800, 9000, 1500, 7500]);
+    assert.deepEqual(open.fund.people.get("b"), { put: 3000, used: 700 });
+    assert.equal(open.people.get("a").paid, 0);
+    assert.deepEqual(settle(open.people).map((t) => [t.from, t.to, t.amount]), [["a", "b", 100], ["c", "b", 100]]);
+    const closed = summarize(list, {}, "a", { holder: "a", closed: true });
+    // b 可退 2300 加上別人欠的 200；c 可退 2600 減掉欠的 100
+    assert.deepEqual(settle(closed.people), [{ from: "a", to: "b", amount: 2500 }, { from: "a", to: "c", amount: 2500 }]);
+});
+
+test("公費不夠時由保管人先墊，結算後大家補給保管人", () => {
+    const list = [collect("1", 300, ["a", "b", "c"]), exp("2", 900, FUND, ["a", "b", "c"])];
+    const { fund, people } = summarize(list, {}, "b", { holder: "a", closed: true });
+    assert.equal(fund.left, -600);
+    assert.deepEqual(settle(people).map((t) => [t.from, t.to, t.amount]), [["b", "a", 200], ["c", "a", 200]]);
+});
+
+test("隨機公費帳：結算後每個人的餘額加起來是 0", () => {
+    let seed = 11;
+    const rand = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    const ids = ["a", "b", "c", "d", "e"];
+    for (let round = 0; round < 60; round++) {
+        const list = Array.from({ length: 15 }, (_, i) => exp(`${i}`, 1 + rand(5000), [FUND, ...ids][rand(6)], ids.filter((_, k) => k === i % 5 || rand(2)),
+            { category: ["餐飲", REFUND, COLLECT][rand(3)], currency: rand(2) ? "JPY" : "TWD" })).map((e) => (e.category === COLLECT ? { ...e, payer: FUND } : e));
+        for (const closed of [false, true]) {
+            const s = summarize(list, { JPY: 0.2033 }, "a", { holder: "c", closed });
+            assert.equal([...s.people.values()].reduce((n, p) => n + p.balance, 0), 0);
+            assert.equal([...s.people.values()].reduce((n, p) => n + p.share, 0), s.total);
+            assert.equal([...s.fund.people.values()].reduce((n, p) => n + p.put - p.used, 0), s.fund.left);
+        }
     }
 });

@@ -387,6 +387,22 @@ button { cursor: pointer; border: 0; background: none; }
 .settle li.me { background: var(--primary-soft); }
 .settle li p { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap: anywhere; }
 .settle strong { margin-left: auto; font-variant-numeric: tabular-nums; }
+.settle h2 small { margin-left: auto; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+/* 公費 */
+.fund { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px; border-radius: 24px; background: var(--surface); box-shadow: var(--lift); }
+.fund-info { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 4px 0 10px; text-align: left; }
+.fund-info span { flex: 1; min-width: 0; }
+.fund-info b, .fund-info small { display: block; overflow-wrap: anywhere; }
+.fund-info small { color: var(--muted); font-size: 0.875rem; }
+.fund-info svg { flex: none; }
+.fund .btn { background: var(--primary-soft); box-shadow: none; }
+.fund-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fund-table th, .fund-table td { padding: 8px 4px; border-bottom: 1px solid var(--line); text-align: right; font-size: 0.9375rem; }
+.fund-table th:first-child { text-align: left; overflow-wrap: anywhere; }
+.fund-table thead th { color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.own-amounts { display: grid; gap: 8px; }
+.own-amounts label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; align-items: center; gap: 10px; }
+.own-amounts label span:first-child { overflow-wrap: anywhere; }
 .settled { display: flex; align-items: center; gap: 8px; padding: 4px 12px 14px; }
 .expenses li > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; text-align: left; }
 .expenses b, .expenses small { display: block; overflow-wrap: anywhere; }

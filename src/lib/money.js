@@ -2,8 +2,12 @@
 export const HOME = "TWD";
 export const LEND = "借款";
 export const REPAY = "還款";
-/** 借款和還款只是錢在旅伴之間移動，不算花費；payer 是拿出錢的人，split[0] 是收到的人 */
-export const isTransfer = ({ category }) => category === LEND || category === REPAY;
+/** 收公費：split 的人平均出這筆錢，payer 固定是 FUND */
+export const COLLECT = "收公費";
+/** 公費當付款人時用的代號（資料庫的付款人欄位只收這種格式） */
+export const FUND = "00000000-0000-0000-0000-000000000001";
+/** 這幾種只是錢在旅伴之間移動，不算花費；借款和還款的 payer 是拿出錢的人，split[0] 是收到的人 */
+export const isTransfer = ({ category }) => category === LEND || category === REPAY || category === COLLECT;
 /** 退款是反過來的花費：payer 是收到退款的人，split 是當初分攤、現在一起拿回來的人 */
 export const REFUND = "退款";
 export const isRefund = ({ category }) => category === REFUND;
@@ -54,19 +58,56 @@ export function shareOut(total, people, payer) {
     return new Map(ids.map((id) => [id, base + (id === absorber ? extra : 0)]));
 }
 
+/** 每個人分攤多少台幣。有填各自金額時照比例換算，否則平分 */
+export function partsOf({ split, shares, payer }, home, absorber = payer) {
+    const ids = [...new Set(split)].sort();
+    const sum = ids.reduce((n, id) => n + (shares?.[id] ?? 0), 0);
+    // 舊版 App 改過分攤的人時，各自的金額會對不上，就當作平分
+    const fits = shares && sum > 0 && Object.keys(shares).length === ids.length && ids.every((id) => shares[id] >= 0);
+    if (!fits) return shareOut(home, ids, absorber);
+    const parts = new Map(ids.map((id) => [id, Math.floor((home * shares[id]) / sum + 1e-6)]));
+    const rest = home - [...parts.values()].reduce((a, b) => a + b, 0);
+    const who = shares[absorber] > 0 ? absorber : ids.find((id) => shares[id] > 0);
+    return parts.set(who, parts.get(who) + rest);
+}
+
+/** 各自的金額：沒填的人平分剩下的錢。left 不是 0 代表加起來和總額對不上（正的是還差，負的是超過） */
+export function fillShares(amount, split, typed, absorber) {
+    const cents = (n) => Math.round(n * 100);
+    const ids = [...new Set(split)].sort();
+    const known = new Map(ids.filter((id) => typed[id] !== undefined).map((id) => [id, cents(typed[id])]));
+    const blank = ids.filter((id) => !known.has(id));
+    const rest = cents(amount) - [...known.values()].reduce((a, b) => a + b, 0);
+    const shares = Object.fromEntries([...known].map(([id, n]) => [id, n / 100]));
+    if (rest < 0 || !blank.length) return { shares, left: rest / 100 };
+    const unit = rest % 100 ? 1 : 100; // 整數金額就不要分出小數
+    for (const [id, n] of shareOut(rest / unit, blank, absorber)) shares[id] = (n * unit) / 100;
+    return { shares, left: 0 };
+}
+
 /** 沒登入時記的帳沒有付款人，一律算旅程建立者（owner）自己的 */
 export function withPeople(expense, owner) {
     const payer = expense.payer ?? owner;
     return { ...expense, payer, split: expense.split?.length ? expense.split : [payer] };
 }
 
-/** 回傳總花費、每個人的先付／分攤／餘額（正的代表別人該還），以及缺匯率的帳目 */
-export function summarize(expenses, rates, owner) {
+/**
+ * 回傳總花費、每個人的先付／分攤／餘額（正的代表別人該還），以及缺匯率的帳目。
+ * fund 是公費的帳：in 收了多少、out 用了多少、left 還剩多少、people 每個人出了和用了多少。
+ * 公費還沒結算時和一般的帳分開；結算後剩下的錢由保管人退給大家，併進餘額
+ */
+export function summarize(expenses, rates, owner, fund = null) {
     const people = new Map();
     const of = (id) => {
         if (!people.has(id)) people.set(id, { paid: 0, share: 0, balance: 0 });
         return people.get(id);
     };
+    const pot = { in: 0, out: 0, left: 0, people: new Map() };
+    const inPot = (id) => {
+        if (!pot.people.has(id)) pot.people.set(id, { put: 0, used: 0 });
+        return pot.people.get(id);
+    };
+    const holder = fund?.holder ?? owner;
     let total = 0;
     const missing = [];
     for (const raw of expenses) {
@@ -76,19 +117,33 @@ export function summarize(expenses, rates, owner) {
             missing.push(raw);
             continue;
         }
+        const byFund = e.payer === FUND;
+        const parts = partsOf(e, home, byFund ? holder : e.payer);
+        if (e.category === COLLECT) {
+            pot.in += home;
+            for (const [id, part] of parts) inPot(id).put += part;
+            continue;
+        }
         const spending = !isTransfer(e);
         const sign = isRefund(e) ? -1 : 1;
-        of(e.payer).balance += sign * home;
-        if (spending) {
-            total += sign * home;
-            of(e.payer).paid += sign * home;
+        if (spending) total += sign * home;
+        if (byFund) pot.out += sign * home;
+        else {
+            of(e.payer).balance += sign * home;
+            if (spending) of(e.payer).paid += sign * home;
         }
-        for (const [id, part] of shareOut(home, e.split, e.payer)) {
-            of(id).balance -= sign * part;
+        for (const [id, part] of parts) {
+            if (byFund) inPot(id).used += sign * part;
+            else of(id).balance -= sign * part;
             if (spending) of(id).share += sign * part;
         }
     }
-    return { total, people, missing };
+    pot.left = pot.in - pot.out;
+    if (!fund || fund.closed) {
+        for (const [id, p] of pot.people) of(id).balance += p.put - p.used;
+        if (pot.left) of(holder).balance -= pot.left;
+    }
+    return { total, people, missing, fund: pot };
 }
 
 /** 誰該給誰多少，轉帳次數最少 */

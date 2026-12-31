@@ -131,14 +131,14 @@ test("欄位對應來回一致，舊資料缺欄位時補預設值", () => {
 });
 
 test("旅程目的地能存能讀，舊旅程沒有目的地也能上傳", () => {
-    const t = { ...trip("t"), destination: "東京", destLat: 35.6, destLng: 139.7, destZoom: 9, rates: { JPY: 0.21 } };
+    const t = { ...trip("t"), destination: "東京", destLat: 35.6, destLng: 139.7, destZoom: 9, rates: { JPY: 0.21 }, fund: { holder: "u", closed: false } };
     assert.deepEqual(fromRow("trips", { ...toRow("trips", t), former: {} }), { ...t, former: {} });
     assert.equal(toRow("trips", trip("t")).destination, "");
 });
 
 test("花費跟著同步；離開旅伴的名字只讀不寫", async () => {
     const { a, b } = await pair();
-    const row = { id: "e", tripId: "t", title: "拉麵", amount: 10, currency: "JPY", payer: "u", split: ["u"], date: "2027-01-01" };
+    const row = { id: "e", tripId: "t", title: "拉麵", amount: 10, currency: "JPY", payer: "u", split: ["u"], shares: { u: 10 }, date: "2027-01-01" };
     b.edit(() => ({ expenses: [row] }));
     await b.sync(); await a.sync();
     assert.deepEqual(a.data.expenses, [row]);

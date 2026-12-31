@@ -5,7 +5,7 @@ const COLUMNS = {
     trips: {
         id: "id", title: "title", startDate: "start_date", endDate: "end_date", cover: "cover",
         destination: "destination", destLat: "dest_lat", destLng: "dest_lng", destZoom: "dest_zoom",
-        rates: "rates", former: "former",
+        rates: "rates", former: "former", fund: "fund",
     },
     stops: {
         id: "id", tripId: "trip_id", date: "date", title: "title", location: "location", lat: "lat", lng: "lng",
@@ -16,15 +16,15 @@ const COLUMNS = {
     profiles: { userId: "user_id", name: "name", avatar: "avatar", picture: "picture" },
     expenses: {
         id: "id", tripId: "trip_id", title: "title", category: "category", amount: "amount", currency: "currency",
-        payer: "payer", split: "split", date: "date", createdAt: "created_at",
+        payer: "payer", split: "split", shares: "shares", date: "date", createdAt: "created_at",
     },
     journals: { tripId: "trip_id", date: "date", text: "text" },
 };
 const DEFAULTS = {
-    trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null, rates: {} },
+    trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null, rates: {}, fund: null },
     stops: { location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", sort: 0 },
     items: { category: "其他", checked: false, shared: false },
-    expenses: { category: "其他", currency: "TWD", payer: null, split: [] },
+    expenses: { category: "其他", currency: "TWD", payer: null, split: [], shares: null },
     journals: { text: "" },
 };
 // 資料表名稱與排序欄位（分頁需要固定順序）

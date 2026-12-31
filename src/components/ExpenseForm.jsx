@@ -4,19 +4,23 @@ import Sheet from "./Sheet.jsx";
 import SlideBar from "./SlideBar.jsx";
 import { ExpenseIcon } from "./Icons.jsx";
 import { formatDay } from "../lib/date.js";
-import { CURRENCIES, EXPENSE_CATEGORIES, HOME, LEND, REFUND, REPAY, formatMoney, isRefund, isTransfer, parseAmount, shareOut, toHome } from "../lib/money.js";
+import { COLLECT, CURRENCIES, EXPENSE_CATEGORIES, FUND, HOME, LEND, REFUND, REPAY, fillShares, formatMoney, isRefund, isTransfer, parseAmount, partsOf, toHome } from "../lib/money.js";
 import { referenceRates } from "../lib/rates.js";
 import { removeExpense, saveExpense } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
-/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，用來排選單；expense.repay 是建議的還款對象 { from, to }；onRefund：替正在編輯的花費記退款 */
+/** people：可以選的人 [{ id, name }]；payers：可以付錢的，多了公費；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，用來排選單；expense.repay 是建議的還款對象 { from, to }；onRefund：替正在編輯的花費記退款 */
 const KINDS = ["花費", REFUND, LEND, REPAY].map((id) => ({ id, label: id }));
+const SPLITS = [{ id: "even", label: "平分" }, { id: "own", label: "各自金額" }];
 const WHO = { [LEND]: ["誰借出", "借給誰"], [REPAY]: ["誰還錢", "還給誰"] };
 
-export default function ExpenseForm({ trip, expense: { local, repay, ...expense }, people, onClose, onRefund }) {
-    const [form, setForm] = useState(() => ({ category: "餐飲", ...expense, title: expense.title === expense.category ? "" : expense.title ?? "", amount: String(expense.amount ?? "") }));
+export default function ExpenseForm({ trip, expense: { local, repay, ...expense }, people, payers = people, onClose, onRefund }) {
+    const [form, setForm] = useState(() => ({ category: "餐飲", ...expense, title: expense.title === expense.category ? "" : expense.title ?? "", amount: String((expense.category === COLLECT && expense.id ? expense.amount / expense.split.length : expense.amount) ?? ""),
+    }));
+    const [own, setOwn] = useState(() => (expense.shares ? Object.fromEntries(Object.entries(expense.shares).map(([id, n]) => [id, String(n)])) : null)); // 各自的金額（輸入的文字）；null 代表平分
     const transfer = isTransfer(form);
     const refund = isRefund(form);
+    const collecting = form.category === COLLECT; // 收公費：金額是每個人出多少
     const kind = transfer || refund ? form.category : "花費";
     const other = (id) => people.find((p) => p.id !== id)?.id;
     const [to, setTo] = useState(() => (isTransfer(expense) ? expense.split[0] : other(expense.payer)));
@@ -46,10 +50,15 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
     const usingToday = today !== undefined && parseAmount(rate) === today;
     const amount = parseAmount(form.amount);
     const home = amount && toHome({ amount, currency: form.currency }, { [form.currency]: parseAmount(rate) });
+    const absorber = form.payer === FUND ? trip.fund?.holder : form.payer;
+    const custom = !transfer && own !== null && form.split.length > 1;
+    const typed = custom ? Object.fromEntries(form.split.filter((id) => own[id]?.trim()).map((id) => [id, Number(own[id].trim()) === 0 ? 0 : parseAmount(own[id])])) : {};
+    const badOwn = Object.values(typed).includes(null);
+    const filled = custom && amount && !badOwn ? fillShares(amount, form.split, typed, absorber) : null;
     // 除不盡時說清楚零頭算誰的，才好核對
     const eachText = () => {
-        if (transfer || !home || !form.split.length) return "";
-        const parts = [...shareOut(home, form.split, form.payer)];
+        if (transfer || custom || !home || !form.split.length) return "";
+        const parts = [...partsOf({ split: form.split }, home, absorber)];
         const least = Math.min(...parts.map(([, n]) => n));
         const [who, most] = parts.find(([, n]) => n > least) ?? [];
         return `・每人 ${formatMoney(least)}${who ? `，${people.find((p) => p.id === who)?.name} 多 ${most - least} 元` : ""}`;
@@ -80,9 +89,15 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
         e.preventDefault();
         if (!amount || Math.round(amount * 100) < 1) return setError("請填寫金額");
         if (foreign && !parseAmount(rate)) return setError(`請填寫 1 ${form.currency} 等於多少台幣`);
-        if (!transfer && !form.split.length) return setError("請至少選一個人");
+        if ((!transfer || collecting) && !form.split.length) return setError("請至少選一個人");
+        if (badOwn) return setError("各自的金額請填數字");
+        if (filled?.left) return setError(`各自的金額加起來${filled.left > 0 ? "還差" : "超過"} ${formatMoney(Math.abs(filled.left), form.currency)}`);
         saveExpense(
-            { ...form, title: form.title.trim() || form.category, amount: Math.round(amount * 100) / 100, split: transfer ? [to] : form.split },
+            {
+                ...form, title: form.title.trim() || form.category,
+                amount: Math.round(amount * 100 * (collecting ? form.split.length : 1)) / 100,
+                split: transfer && !collecting ? [to] : form.split, shares: filled?.shares ?? null,
+            },
             foreign && parseAmount(rate) !== ownRate ? { [form.currency]: parseAmount(rate) } : null,
         );
         onClose();
@@ -94,14 +109,15 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
     };
 
     return (
-        <Sheet title={expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
+        <Sheet title={collecting ? (expense.id ? "編輯公費" : COLLECT) : expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
             <form onSubmit={submit} className="form">
-                <SlideBar label="類型" tabs={people.length > 1 ? KINDS : KINDS.slice(0, 2)} value={kind} onChange={setKind} />
+                {!collecting && <SlideBar label="類型" tabs={people.length > 1 ? KINDS : KINDS.slice(0, 2)} value={kind} onChange={setKind} />}
                 {refund && <p className="hint">退回來的錢會從總花費扣掉{people.length > 1 && "，再依分攤的人算回去"}。</p>}
-                {transfer && <p className="hint">{form.category}不算進總花費，只影響誰該給誰多少。</p>}
+                {collecting && <p className="hint">不算進總花費。之後從公費付的錢會從這裡扣。</p>}
+                {transfer && !collecting && <p className="hint">{form.category}不算進總花費，只影響誰該給誰多少。</p>}
                 <div className="field-row money-row">
                     <label className="field">
-                        <span>金額</span>
+                        <span>{collecting ? "每人出多少" : "金額"}</span>
                         <input className="amount" inputMode="decimal" autoComplete="off" value={form.amount} placeholder="0" maxLength={16}
                             onChange={(e) => set({ amount: e.target.value })} />
                     </label>
@@ -128,12 +144,12 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
                             </button>
                         )}
                         {!rate && today === undefined && <p className="hint" role="status">{reference === undefined ? "正在查匯率…" : "查不到參考匯率，請自己填。"}</p>}
-                        <p className="hint">{home ? `約 ${formatMoney(home)}。` : ""}改匯率會套用到這趟所有的{CURRENCIES[form.currency]}花費。</p>
+                        <p className="hint">{home ? `${collecting ? "每人" : ""}約 ${formatMoney(home)}。` : ""}改匯率會套用到這趟所有的{CURRENCIES[form.currency]}花費。</p>
                     </div>
                 )}
                 <label className="field">
                     <span>{transfer ? "備註（選填）" : refund ? "退了什麼（選填）" : "買了什麼（選填）"}</span>
-                    <input value={form.title} maxLength={60} placeholder={transfer ? "例如：換現金" : refund ? "例如：取消的門票" : "例如：一蘭拉麵"} onChange={(e) => set({ title: e.target.value })} />
+                    <input value={form.title} maxLength={60} placeholder={transfer ? collecting ? "例如：第一次收" : "例如：換現金" : refund ? "例如：取消的門票" : "例如：一蘭拉麵"} onChange={(e) => set({ title: e.target.value })} />
                 </label>
                 {kind === "花費" && <fieldset className="field">
                     <legend>分類</legend>
@@ -146,7 +162,7 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
                         ))}
                     </div>
                 </fieldset>}
-                {transfer && [[form.payer, pickPayer], [to, pickTo]].map(([value, pick], i) => (
+                {transfer && !collecting && [[form.payer, pickPayer], [to, pickTo]].map(([value, pick], i) => (
                     <fieldset key={WHO[form.category][i]} className="field">
                         <legend>{WHO[form.category][i]}</legend>
                         <div className="chips">
@@ -159,21 +175,21 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
                         </div>
                     </fieldset>
                 ))}
-                {!transfer && people.length > 1 && (
+                {(!transfer || collecting) && people.length > 1 && (
                     <>
-                        <fieldset className="field">
+                        {!collecting && <fieldset className="field">
                             <legend>{refund ? "錢退給誰" : "誰付的"}</legend>
                             <div className="chips">
-                                {people.map((p) => (
+                                {payers.map((p) => (
                                     <label key={p.id}>
                                         <input type="radio" name="payer" checked={form.payer === p.id} onChange={() => set({ payer: p.id })} />
                                         <span>{p.name}</span>
                                     </label>
                                 ))}
                             </div>
-                        </fieldset>
+                        </fieldset>}
                         <fieldset className="field">
-                            <legend>{refund ? "當初哪些人分攤" : "哪些人分攤"}{eachText()}</legend>
+                            <legend>{collecting ? "哪些人出" : refund ? "當初哪些人分攤" : "哪些人分攤"}{eachText()}</legend>
                             <div className="chips">
                                 {people.map((p) => (
                                     <label key={p.id}>
@@ -183,6 +199,34 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
                                 ))}
                             </div>
                         </fieldset>
+                        {collecting && home && form.split.length > 0 && <p className="hint">這次一共收 {formatMoney(amount * form.split.length, form.currency)}。</p>}
+                        {!collecting && form.split.length > 1 && (
+                            <div className="field">
+                                <SlideBar label="怎麼分" tabs={SPLITS} value={own ? "own" : "even"} onChange={(id) => { setError(""); setOwn(id === "own" ? {} : null); }} />
+                                {custom && (
+                                    <>
+                                        <ul className="own-amounts">
+                                            {people.filter((p) => form.split.includes(p.id)).map((p) => (
+                                                <li key={p.id}>
+                                                    <label>
+                                                        <span>{p.name}</span>
+                                                        <input inputMode="decimal" autoComplete="off" maxLength={16} value={own[p.id] ?? ""}
+                                                            placeholder={filled && typed[p.id] === undefined && filled.shares[p.id] !== undefined ? String(filled.shares[p.id]) : "0"}
+                                                            onChange={(e) => { setError(""); setOwn({ ...own, [p.id]: e.target.value }); }} />
+                                                        <span>{form.currency}</span>
+                                                    </label>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="hint" role="status">
+                                            {!amount ? "先填上面的總金額。" : badOwn ? "請填數字。"
+                                                : filled.left > 0 ? `還差 ${formatMoney(filled.left, form.currency)}。`
+                                                    : filled.left < 0 ? `超過 ${formatMoney(-filled.left, form.currency)}。` : Object.keys(typed).length === form.split.length ? "加起來剛好。" : "沒填的人會平分剩下的錢。"}
+                                        </p>
+                                    </>
+                                )}
+                            </div>
+                        )}
                     </>
                 )}
                 <label className="field">
