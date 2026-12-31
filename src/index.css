@@ -247,8 +247,18 @@ button { cursor: pointer; border: 0; background: none; }
   display: flex; gap: 4px; width: min(360px, calc(100% - 32px)); height: 60px; padding: 5px;
   border-radius: 99px; background: var(--bar); box-shadow: 0 6px 20px rgb(23 50 74 / 0.25);
 }
-.tabs a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 99px; color: #d8e6ee; }
-.tabs [aria-current] { background: var(--lime); color: var(--on-lime); font-weight: 700; }
+.tabs a, .tabs .thumb > span > span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 99px; }
+.tabs a { color: #d8e6ee; -webkit-touch-callout: none; user-select: none; }
+/* 色塊跟著 --at（第幾格）滑動；--n 是分頁數 */
+.tabs { touch-action: pan-y; }
+.tabs .thumb {
+  position: absolute; inset: 5px auto 5px 5px; overflow: hidden; pointer-events: none; width: calc((100% - 10px - (var(--n) - 1) * 4px) / var(--n)); border-radius: 99px;
+  background: var(--lime); color: var(--on-lime); font-weight: 700; transform: translateX(calc(var(--at) * (100% + 4px)));
+}
+/* 裡面往反方向移一樣多，字才會停在原位 */
+.tabs .thumb > span { display: flex; gap: 4px; width: calc(var(--n) * 100% + (var(--n) - 1) * 4px); height: 100%; transform: translateX(calc(var(--at) * (100% + 4px) / var(--n) * -1)); }
+.tabs .thumb, .tabs .thumb > span { transition: transform 0.42s cubic-bezier(0.3, 1.25, 0.5, 1); }
+.tabs.sliding .thumb, .tabs.sliding .thumb > span { transition: none; }
 .fab {
   position: fixed; z-index: 9; bottom: calc(var(--tabs-h) + 16px); right: max(16px, calc(50vw - 324px));
   width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%;
@@ -428,7 +438,7 @@ textarea { resize: vertical; display: block; line-height: 1.6; }
 .theme-switch svg { position: relative; flex: 1; align-self: center; color: var(--muted); pointer-events: none; transition: color 0.3s, rotate 0.45s cubic-bezier(0.3, 1.35, 0.5, 1); }
 .theme-switch .thumb { position: absolute; top: 4px; left: 4px; width: 40px; height: 40px; border-radius: 50%; background: #ffd65c; box-shadow: 0 2px 6px rgb(0 0 0 / 0.25); transform: translateX(calc(var(--at) * 48px)); transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1), background-color 0.3s; }
 .theme-switch.sliding .thumb { transition: none; }
-@media (prefers-reduced-motion: reduce) { .theme-switch .thumb, .theme-switch svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tabs .thumb, .tabs .thumb > span, .theme-switch .thumb, .theme-switch svg { transition: none; } }
 [aria-checked="false"] .lucide-sun, [aria-checked="true"] .lucide-moon { color: #17324a; }
 [aria-checked="true"] .lucide-sun { rotate: 90deg; }
 .theme-switch[aria-checked="true"] .thumb { background: #c9dcff; }

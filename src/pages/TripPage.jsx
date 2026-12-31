@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronLeft, Luggage, Map, Pencil, Route, Users, Wallet } from "lucide-react";
 import CompanionsSheet from "../components/CompanionsSheet.jsx";
+import TabBar from "../components/TabBar.jsx";
 import TripForm from "../components/TripForm.jsx";
 import DayStrip from "../components/DayStrip.jsx";
 import PlanTab from "./PlanTab.jsx";
@@ -73,18 +74,9 @@ export default function TripPage({ trip, tab, data }) {
                 {view === "money" && <MoneyTab trip={trip} data={data} />}
             </main>
 
-            <nav className="tabs" aria-label="旅程分頁">
-                {TABS.filter((t) => !wide || t.id !== "map").map(({ id, label, icon }) => (
-                    <a key={id} href={tripHref(trip.id, id)} aria-current={view === id ? "page" : undefined}
-                        onClick={(e) => {
-                            // 切分頁不留歷史紀錄，按一次返回就回到旅程列表
-                            e.preventDefault();
-                            window.location.replace(tripHref(trip.id, id));
-                        }}>
-                        {icon}<span>{label}</span>
-                    </a>
-                ))}
-            </nav>
+            {/* 切分頁不留歷史紀錄，按一次返回就回到旅程列表 */}
+            <TabBar label="旅程分頁" value={view} onChange={(id) => window.location.replace(tripHref(trip.id, id))}
+                tabs={TABS.filter((t) => !wide || t.id !== "map").map((t) => ({ ...t, href: tripHref(trip.id, t.id) }))} />
 
             {editing && <TripForm trip={trip} onClose={() => setEditing(false)} onDelete={isOwner ? remove : undefined} companions={members.length - 1} />}
             {companions && <CompanionsSheet trip={trip} members={members} isOwner={isOwner} onClose={() => setCompanions(false)} />}
