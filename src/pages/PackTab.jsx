@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, ListPlus, Plus, User, Users, X } from "lucide-react";
 import FlightProgress from "../components/FlightProgress.jsx";
-import Ghost from "../components/Ghost.jsx";
+import Cat from "../components/Cat.jsx";
 import { CategoryIcon } from "../components/Icons.jsx";
 import Sheet from "../components/Sheet.jsx";
 import { packingTemplates } from "../data/packingTemplates.js";
@@ -61,7 +61,7 @@ export default function PackTab({ trip, data }) {
             )}
             {items.length > 0 && (
                 <section className="pack-hero">
-                    <Ghost size={84} happy={left === 0} />
+                    <Cat size={84} happy={left === 0} />
                     <div>
                         <p><b>{left ? <>還有 <em>{left}</em> 樣沒收</> : "都收好了，出發吧！"}</b><span>{packed.length}/{items.length}</span></p>
                         <FlightProgress value={packed.length} max={items.length} label="打包進度" />
@@ -93,7 +93,7 @@ export default function PackTab({ trip, data }) {
 
             {items.length === 0 ? (
                 <div className="empty slim">
-                    <Ghost size={110} />
+                    <Cat size={110} />
                     <h2>{shared ? "還沒有共用的東西" : "行李清單是空的"}</h2>
                     <p>{shared ? "雨傘、轉接頭這類一起帶的東西放這裡，誰收好了就勾起來。" : "從模板或之前的旅程帶入，再刪改成這趟要的。"}</p>
                     <button type="button" className="btn primary" onClick={() => setImporting(true)}><ListPlus size={18} />帶入清單</button>

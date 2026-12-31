@@ -91,7 +91,7 @@ button { cursor: pointer; border: 0; background: none; }
 .empty { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 0 0 32px; }
 .empty-art { position: relative; width: 100%; margin-bottom: 12px; }
 .empty .cover { height: 210px; border-radius: 24px; }
-.empty-art .ghost { position: absolute; left: 14%; bottom: 26px; }
+.empty-art .cat { position: absolute; left: 14%; bottom: 26px; }
 
 .join .btn { margin-top: 8px; }
 .join h1 { font-size: 1.625rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -110,7 +110,7 @@ button { cursor: pointer; border: 0; background: none; }
 /* 首頁主角：目前或下一趟旅程 */
 .hero { background: var(--surface); border-radius: 28px; overflow: hidden; box-shadow: var(--lift); }
 .hero-top { position: relative; display: block; height: 176px; }
-.hero-top .ghost { position: absolute; left: 24px; bottom: 14px; }
+.hero-top .cat { position: absolute; left: 24px; bottom: 14px; }
 .hero-top .pill { left: auto; right: 14px; top: 14px; font-size: 1rem; }
 .hero-body { display: grid; gap: 14px; padding: 16px; }
 .hero-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -120,7 +120,7 @@ button { cursor: pointer; border: 0; background: none; }
 .next b { display: block; font-size: 1.125rem; line-height: 1.35; overflow-wrap: anywhere; }
 .hero-pack { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: var(--primary-soft); }
 
-.ghost { display: block; flex: none; }
+.cat { display: block; overflow: visible; flex: none; }
 .kind { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: #e4ebee; }
 .kind.food { background: #ffdcb8; }
 .kind.stay { background: #dcd8f7; }
@@ -348,8 +348,8 @@ textarea { resize: vertical; display: block; line-height: 1.6; }
   .tabs { width: 380px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ghost { animation: float 3.5s ease-in-out infinite; }
-  @keyframes float { 50% { transform: translateY(-6px); } }
+  .cat-tail { transform-origin: 118px 178px; animation: wag 2.4s ease-in-out infinite; }
+  @keyframes wag { 50% { transform: rotate(-9deg); } }
   .sheet { animation: rise 0.22s ease-out; }
   @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 }

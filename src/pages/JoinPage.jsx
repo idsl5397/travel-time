@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Cover from "../components/Cover.jsx";
-import Ghost from "../components/Ghost.jsx";
+import Cat from "../components/Cat.jsx";
 import PasskeyHint from "../components/PasskeyHint.jsx";
 import { inAppBrowser, inviteInfo, joinTrip, rememberInvite } from "../lib/companions.js";
 import { formatRange } from "../lib/date.js";
@@ -92,7 +92,7 @@ export default function JoinPage({ token }) {
     return (
         <main className="page join">
             <div className="empty">
-                <div className="empty-art"><Cover index={info?.cover ?? 0} /><Ghost size={110} happy={Boolean(info)} /></div>
+                <div className="empty-art"><Cover index={info?.cover ?? 0} /><Cat size={110} happy={Boolean(info)} /></div>
                 {body}
             </div>
         </main>

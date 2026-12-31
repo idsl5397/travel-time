@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import Account from "../components/Account.jsx";
 import Cover from "../components/Cover.jsx";
-import Ghost from "../components/Ghost.jsx";
+import Cat from "../components/Cat.jsx";
 import TripForm from "../components/TripForm.jsx";
 import TripHero from "../components/TripHero.jsx";
 import { formatRange } from "../lib/date.js";
@@ -18,7 +18,7 @@ export default function TripsPage({ data }) {
     return (
         <main className="page home">
             <header className="home-head">
-                <h1><img src="/logo.png" alt="" width="44" height="44" />我的旅程</h1>
+                <h1><img src="/logo-cat.svg" alt="" width="44" height="44" />我的旅程</h1>
                 <div className="home-actions">
                     <Account />
                     {trips.length > 0 && (
@@ -29,7 +29,7 @@ export default function TripsPage({ data }) {
 
             {trips.length === 0 && (
                 <div className="empty">
-                    <div className="empty-art"><Cover index={0} /><Ghost size={110} /></div>
+                    <div className="empty-art"><Cover index={0} /><Cat size={110} /></div>
                     <h2>下一趟想去哪裡？</h2>
                     <p>建立旅程後，就能排每天的行程、看地圖、準備行李。</p>
                     <button type="button" className="btn primary" onClick={() => setAdding(true)}><Plus size={18} />建立第一趟旅程</button>

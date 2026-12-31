@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Navigation } from "lucide-react";
 import Cover from "./Cover.jsx";
 import FlightProgress from "./FlightProgress.jsx";
-import Ghost from "./Ghost.jsx";
+import Cat from "./Cat.jsx";
 import { KindIcon } from "./Icons.jsx";
 import { formatRange, toISODate } from "../lib/date.js";
 import { directionsUrl } from "../lib/maps.js";
@@ -28,7 +28,7 @@ export default function TripHero({ trip, data }) {
         <section className="hero">
             <a className="hero-top" href={tripHref(trip.id)}>
                 <Cover index={trip.cover} />
-                <Ghost size={88} happy={ongoing} />
+                <Cat size={88} happy={ongoing} />
                 <span className={`pill ${trip.status.kind}`}>{trip.status.label}</span>
             </a>
             <div className="hero-body">
