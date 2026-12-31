@@ -1,11 +1,11 @@
 # 目前進度
 
-最後更新：2026-12-31。程式最新到 `b5666c4`，正式網站 https://travel.piau.uk 已是這一版。
+最後更新：2026-12-31。程式最新到 `9d9b321`，合併到 `master` 後會自動部署到正式網站 https://travel.piau.uk。
 
 ## 接下來
 
 1. **確認推播在真的手機上收得到**（還沒測）：甲開通知並關掉 App，乙在共同旅程記一筆、分攤的人包含甲。iPhone 要 16.4 以上，並從主畫面打開。沒收到就看 Supabase → Edge Functions → notify → Logs
-2. **推播第二階段上線**（程式寫好了，在 `push-reminders` 分支，還沒上線）：先跑 `20261231070000_push_reminders.sql`，再重新部署 `notify`，最後合併。上線後在真的手機上確認前一晚和早上的提醒
+2. **確認推播第二階段的提醒**（SQL 和 `notify` 已上線，還沒在真的手機上測）：前一晚提醒沒收的行李、早上告訴你第一站
 3. 還沒決定要不要做：旅程照片（要 Supabase Storage）、深色的 iPhone 開場圖
 
 ## 還沒在真的手機上確認
@@ -32,7 +32,7 @@
 3. 改了 `supabase/functions/notify/index.ts` 要到 Supabase 後台重新貼上部署，推 GitHub 不會更新它
 4. 合併到 `master` 後 Vercel 自動部署，設定頁最下面的版本會變成新的 commit
 
-前 7 份 SQL 都跑過了，第 8 份（`push_reminders`）還沒。Supabase 會擋掉沒有 `where` 的 `delete`，寫函式時要注意。
+目前 8 份 SQL 都跑過了。Supabase 會擋掉沒有 `where` 的 `delete`，寫函式時要注意。
 
 ## 換電腦
 
