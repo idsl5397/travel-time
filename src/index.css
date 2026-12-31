@@ -265,6 +265,7 @@ button { cursor: pointer; border: 0; background: none; }
 .money-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
 .field .amount { font-size: 1.5rem; font-weight: 700; padding-block: 6px; }
 .rate { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.use-rate { justify-self: start; }
 .rate input { flex: 1; min-width: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips label { position: relative; cursor: pointer; }

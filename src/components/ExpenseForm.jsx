@@ -1,15 +1,18 @@
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RefreshCw, Trash2 } from "lucide-react";
 import Sheet from "./Sheet.jsx";
 import { ExpenseIcon } from "./Icons.jsx";
+import { formatDay } from "../lib/date.js";
 import { CURRENCIES, EXPENSE_CATEGORIES, HOME, formatMoney, parseAmount, shareOut, toHome } from "../lib/money.js";
+import { referenceRates } from "../lib/rates.js";
 import { removeExpense, saveExpense } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 /** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，只用來排選單 */
 export default function ExpenseForm({ trip, expense: { local, ...expense }, people, onClose }) {
     const [form, setForm] = useState(() => ({ title: "", category: "餐飲", ...expense, amount: String(expense.amount ?? "") }));
-    const [rateText, setRateText] = useState(null); // null：沒動過，沿用旅程的匯率
+    const [rateText, setRateText] = useState(null); // null：沒動過，用旅程的匯率，沒有就用參考匯率
+    const [reference, setReference] = useState(undefined); // undefined：還在查；null：查不到
     const [error, setError] = useState("");
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -18,7 +21,17 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
     const option = (code) => <option key={code} value={code}>{CURRENCIES[code]} {code}</option>;
 
     const foreign = form.currency !== HOME;
-    const rate = rateText ?? String(trip.rates?.[form.currency] ?? "");
+    useEffect(() => {
+        if (!foreign) return;
+        let live = true;
+        referenceRates().then((r) => { if (live) setReference(r); });
+        return () => { live = false; };
+    }, [foreign]);
+    const today = reference?.rates[form.currency];
+    const rateDay = reference && formatDay(reference.date).split("（")[0];
+    const ownRate = trip.rates?.[form.currency];
+    const rate = rateText ?? String(ownRate ?? today ?? "");
+    const usingToday = today !== undefined && parseAmount(rate) === today;
     const amount = parseAmount(form.amount);
     const home = amount && toHome({ amount, currency: form.currency }, { [form.currency]: parseAmount(rate) });
     const each = home && form.split.length > 0 ? Math.max(...shareOut(home, form.split).values()) : null;
@@ -32,7 +45,7 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
         if (!form.split.length) return setError("請至少選一個人分攤");
         saveExpense(
             { ...form, title: form.title.trim() || form.category, amount: Math.round(amount * 100) / 100 },
-            foreign && rateText !== null ? { [form.currency]: parseAmount(rate) } : null,
+            foreign && parseAmount(rate) !== ownRate ? { [form.currency]: parseAmount(rate) } : null,
         );
         onClose();
     };
@@ -67,6 +80,13 @@ export default function ExpenseForm({ trip, expense: { local, ...expense }, peop
                                 onChange={(e) => setRateText(e.target.value)} />
                             <span>台幣</span>
                         </label>
+                        {usingToday && <p className="hint">{rateDay} 的參考匯率（{reference.source}），可以改成你換錢或刷卡的匯率。</p>}
+                        {today !== undefined && !usingToday && (
+                            <button type="button" className="btn use-rate" onClick={() => setRateText(String(today))}>
+                                <RefreshCw size={16} />改用 {rateDay} 的參考匯率 {today}
+                            </button>
+                        )}
+                        {!rate && today === undefined && <p className="hint" role="status">{reference === undefined ? "正在查匯率…" : "查不到參考匯率，請自己填。"}</p>}
                         <p className="hint">{home ? `約 ${formatMoney(home)}。` : ""}改匯率會套用到這趟所有的{CURRENCIES[form.currency]}花費。</p>
                     </div>
                 )}
