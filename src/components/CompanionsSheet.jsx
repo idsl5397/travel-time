@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Copy, Link, LogOut, Share2, UserMinus } from "lucide-react";
+import PasskeyHint from "./PasskeyHint.jsx";
 import Sheet from "./Sheet.jsx";
 import { createInvite, inviteUrl, removeMember, revokeInvite } from "../lib/companions.js";
 import { canSignIn, flushChanges, signIn, syncNow, useAccount } from "../lib/store.js";
@@ -56,6 +57,7 @@ export default function CompanionsSheet({ trip, members, isOwner, onClose }) {
                 <div className="account">
                     <p>登入後就能邀請旅伴，一起編輯行程和共用行李。</p>
                     {canSignIn && <button type="button" className="btn primary" onClick={signIn}>用 Google 登入</button>}
+                    <PasskeyHint />
                 </div>
             </Sheet>
         );

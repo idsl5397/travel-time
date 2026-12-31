@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { LogOut, RefreshCw } from "lucide-react";
+import PasskeyHint from "./PasskeyHint.jsx";
 import Sheet from "./Sheet.jsx";
 import { canSignIn, signIn, signOut, syncNow, useAccount } from "../lib/store.js";
 
@@ -45,7 +46,7 @@ export default function Account() {
                                     {STATUS[status]}{waiting > 0 && status !== "syncing" && `（${waiting} 筆待上傳）`}
                                 </p>
                                 {status === "auth"
-                                    ? <button type="button" className="btn primary" onClick={signIn}>用 Google 重新登入</button>
+                                    ? <><button type="button" className="btn primary" onClick={signIn}>用 Google 重新登入</button><PasskeyHint /></>
                                     : <button type="button" className="btn" onClick={syncNow} disabled={status === "syncing"}><RefreshCw size={18} />立即同步</button>}
                                 <button type="button" className="btn danger" onClick={leave} disabled={leaving}><LogOut size={18} />登出</button>
                             </>
@@ -53,6 +54,7 @@ export default function Account() {
                             <>
                                 <p>登入後，旅程會存到雲端，換手機或用電腦打開都看得到。這台裝置上現有的旅程會一起加入帳號。</p>
                                 <button type="button" className="btn primary" onClick={signIn}>用 Google 登入</button>
+                                <PasskeyHint />
                             </>
                         )}
                     </div>

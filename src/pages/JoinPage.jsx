@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Cover from "../components/Cover.jsx";
 import Ghost from "../components/Ghost.jsx";
+import PasskeyHint from "../components/PasskeyHint.jsx";
 import { inAppBrowser, inviteInfo, joinTrip, rememberInvite } from "../lib/companions.js";
 import { formatRange } from "../lib/date.js";
 import { tripHref } from "../lib/route.js";
@@ -54,6 +55,7 @@ export default function JoinPage({ token }) {
                 <p>登入後就能看到行程，和大家一起編輯。</p>
                 {inAppBrowser() && <p className="notice">Google 不允許在這個 App 裡登入。請從右上角選單選「用瀏覽器開啟」。</p>}
                 <button type="button" className="btn primary" onClick={login}>用 Google 登入</button>
+                <PasskeyHint />
             </>
         );
     } else if (state === "loading") {

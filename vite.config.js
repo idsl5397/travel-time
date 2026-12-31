@@ -4,6 +4,8 @@ import {VitePWA} from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Windows 的命令列工具當掉時會留下這種檔案，監看它會讓開發伺服器停掉
+  server: { watch: { ignored: ["**/*.stackdump"] } },
   plugins: [
       react()
   ,
