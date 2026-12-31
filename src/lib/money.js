@@ -4,6 +4,9 @@ export const LEND = "借款";
 export const REPAY = "還款";
 /** 借款和還款只是錢在旅伴之間移動，不算花費；payer 是拿出錢的人，split[0] 是收到的人 */
 export const isTransfer = ({ category }) => category === LEND || category === REPAY;
+/** 退款是反過來的花費：payer 是收到退款的人，split 是當初分攤、現在一起拿回來的人 */
+export const REFUND = "退款";
+export const isRefund = ({ category }) => category === REFUND;
 export const EXPENSE_CATEGORIES = ["餐飲", "交通", "住宿", "門票", "購物", "其他"];
 export const CURRENCIES = {
     TWD: "台幣", JPY: "日圓", KRW: "韓元", CNY: "人民幣", HKD: "港幣", MOP: "澳門幣", THB: "泰銖", VND: "越南盾",
@@ -34,13 +37,21 @@ export function toHome({ amount, currency }, rates) {
     return rate > 0 ? Math.round(amount * rate) : null;
 }
 
-/** 平分整數金額。除不盡的零頭依帳目輪流分給不同人，每台裝置算出來都一樣 */
-export function shareOut(total, people, seed = "") {
+/** 對總花費的影響（台幣）：退款是負的，借款和還款是 0；缺匯率時回傳 null */
+export function spent(expense, rates) {
+    const home = toHome(expense, rates);
+    if (home === null) return null;
+    if (isTransfer(expense)) return 0;
+    return isRefund(expense) ? -home : home;
+}
+
+/** 平分整數金額。除不盡的零頭固定由墊款人吸收；墊款人沒有分攤時，由名單裡固定的同一個人吸收 */
+export function shareOut(total, people, payer) {
     const ids = [...new Set(people)].sort();
     const base = Math.floor(total / ids.length);
     const extra = total - base * ids.length;
-    const start = [...seed].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 0);
-    return new Map(ids.map((id, i) => [id, base + ((i + start) % ids.length < extra ? 1 : 0)]));
+    const absorber = ids.includes(payer) ? payer : ids[0];
+    return new Map(ids.map((id) => [id, base + (id === absorber ? extra : 0)]));
 }
 
 /** 沒登入時記的帳沒有付款人，一律算旅程建立者（owner）自己的 */
@@ -66,14 +77,15 @@ export function summarize(expenses, rates, owner) {
             continue;
         }
         const spending = !isTransfer(e);
-        of(e.payer).balance += home;
+        const sign = isRefund(e) ? -1 : 1;
+        of(e.payer).balance += sign * home;
         if (spending) {
-            total += home;
-            of(e.payer).paid += home;
+            total += sign * home;
+            of(e.payer).paid += sign * home;
         }
-        for (const [id, part] of shareOut(home, e.split, e.id)) {
-            of(id).balance -= part;
-            if (spending) of(id).share += part;
+        for (const [id, part] of shareOut(home, e.split, e.payer)) {
+            of(id).balance -= sign * part;
+            if (spending) of(id).share += sign * part;
         }
     }
     return { total, people, missing };

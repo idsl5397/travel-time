@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LEND, REPAY, formatMoney, parseAmount, settle, shareOut, summarize, toHome } from "../src/lib/money.js";
+import { LEND, REFUND, REPAY, formatMoney, parseAmount, settle, shareOut, spent, summarize, toHome } from "../src/lib/money.js";
 
 const exp = (id, amount, payer, split, more) => ({ id, amount, currency: "TWD", payer, split, category: "餐飲", ...more });
 const balances = (o) => new Map(Object.entries(o).map(([id, balance]) => [id, { balance }]));
@@ -18,15 +18,32 @@ test("外幣依匯率換算；沒匯率時不亂算", () => {
     assert.deepEqual([s.total, s.missing.length, s.people.get("b").balance], [100, 1, -50]);
 });
 
-test("除不盡也不會多一塊或少一塊，零頭輪流", () => {
-    const luckiest = new Set();
-    for (let i = 0; i < 30; i++) {
-        const parts = shareOut(100, ["c", "a", "b"], `id${i}`);
-        assert.equal([...parts.values()].reduce((x, y) => x + y), 100);
-        assert.deepEqual([...parts], [...shareOut(100, ["b", "c", "a"], `id${i}`)]);
-        luckiest.add([...parts].find(([, v]) => v === 34)[0]);
+test("零頭固定由墊款人吸收，總和不變，重新輸入結果也一樣", () => {
+    for (const payer of ["a", "b", "c"]) {
+        const parts = shareOut(100, ["c", "a", "b"], payer);
+        assert.deepEqual([...parts].filter(([, v]) => v !== 33), [[payer, 34]]);
     }
-    assert.equal(luckiest.size, 3);
+    assert.deepEqual([...shareOut(200, ["a", "b", "c"], "b").values()], [66, 68, 66]);
+    // 墊款人沒有分攤：和名單順序、帳目編號都無關
+    assert.deepEqual([...shareOut(100, ["c", "b"], "a")], [...shareOut(100, ["b", "c"], "a")]);
+    assert.equal([...shareOut(101, ["c", "b"], "a").values()].reduce((x, y) => x + y), 101);
+    const twice = ["x1", "zz9"].map((id) => settle(summarize([exp(id, 100, "b", ["a", "b", "c"])], {}, "a").people));
+    assert.deepEqual(twice[0], twice[1]);
+    assert.deepEqual(twice[0].map((t) => t.amount), [33, 33]);
+});
+
+test("退款：全退等於沒買，部分退款只扣掉退的部分", () => {
+    const buy = exp("1", 100, "a", ["a", "b", "c"]);
+    const back = (n, more) => exp("2", n, "a", ["a", "b", "c"], { category: REFUND, ...more });
+    const full = summarize([buy, back(100)], {}, "a");
+    assert.deepEqual([full.total, settle(full.people), full.people.get("a")], [0, [], { paid: 0, share: 0, balance: 0 }]);
+    const part = summarize([buy, back(40)], {}, "a");
+    assert.deepEqual([part.total, part.people.get("a").paid], [60, 60]);
+    assert.equal([...part.people.values()].reduce((n, p) => n + p.balance, 0), 0);
+    // 錢退到別人手上，那個人就要還給墊款人
+    const other = summarize([exp("1", 300, "a", ["a", "b", "c"]), back(300, { payer: "b" })], {}, "a");
+    assert.deepEqual([other.total, settle(other.people)], [0, [{ from: "b", to: "a", amount: 300 }]]);
+    assert.deepEqual([spent(back(40), {}), spent(buy, {}), spent({ ...buy, category: LEND }, {}), spent({ ...buy, currency: "JPY" }, {})], [-40, 100, 0, null]);
 });
 
 test("付款人可以不分攤；沒登入時記的帳算建立者自己的", () => {
