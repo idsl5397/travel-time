@@ -8,6 +8,7 @@ import PackTab from "./PackTab.jsx";
 import { formatRange, toISODate } from "../lib/date.js";
 import { tripDates, visibleDates } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
+import { useWide } from "../lib/useWide.js";
 import { removeTrip } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
@@ -18,6 +19,9 @@ const TABS = [
 ];
 
 export default function TripPage({ trip, tab, data }) {
+    const wide = useWide();
+    // 寬螢幕的行程頁已經包含地圖
+    const view = wide && tab === "map" ? "plan" : tab;
     const [editing, setEditing] = useState(false);
     const [picked, setPicked] = useState(toISODate);
     const allDates = tripDates(trip, data);
@@ -34,7 +38,7 @@ export default function TripPage({ trip, tab, data }) {
 
     return (
         <>
-            <header className="trip-head">
+            <header className={wide && view === "plan" ? "trip-head split-head" : "trip-head"}>
                 <div className="trip-head-row">
                     <a className="icon-btn" href="#/" aria-label="回到我的旅程"><ChevronLeft size={26} /></a>
                     <div>
@@ -45,18 +49,20 @@ export default function TripPage({ trip, tab, data }) {
                         <Pencil size={20} />
                     </button>
                 </div>
-                {tab !== "pack" && <DayStrip dates={dates} allDates={allDates} value={date} onChange={setPicked} />}
+                {view !== "pack" && <DayStrip dates={dates} allDates={allDates} value={date} onChange={setPicked} />}
             </header>
 
-            <main className={`page has-tabs ${tab === "map" ? "map-page" : ""}`}>
-                {tab === "plan" && <PlanTab trip={trip} data={data} date={date} allDates={allDates} />}
-                {tab === "map" && <MapTab trip={trip} data={data} date={date} allDates={allDates} />}
-                {tab === "pack" && <PackTab trip={trip} data={data} />}
+            <main className={`page has-tabs ${view === "map" ? "map-page" : ""} ${wide && view === "plan" ? "split" : ""}`}>
+                {view === "plan" && <div><PlanTab trip={trip} data={data} date={date} allDates={allDates} /></div>}
+                {(view === "map" || (wide && view === "plan")) && (
+                    <div className="map-pane"><MapTab trip={trip} data={data} date={date} allDates={allDates} /></div>
+                )}
+                {view === "pack" && <PackTab trip={trip} data={data} />}
             </main>
 
             <nav className="tabs" aria-label="旅程分頁">
-                {TABS.map(({ id, label, icon }) => (
-                    <a key={id} href={tripHref(trip.id, id)} aria-current={tab === id ? "page" : undefined}
+                {TABS.filter((t) => !wide || t.id !== "map").map(({ id, label, icon }) => (
+                    <a key={id} href={tripHref(trip.id, id)} aria-current={view === id ? "page" : undefined}
                         onClick={(e) => {
                             // 切分頁不留歷史紀錄，按一次返回就回到旅程列表
                             e.preventDefault();

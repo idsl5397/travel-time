@@ -78,6 +78,17 @@ export function tripStatus(trip, today = toISODate()) {
     return { kind: "ongoing", label: `旅行中・第 ${diffDays(trip.startDate, today) + 1} 天` };
 }
 
+/** 今天的下一站：還沒結束的第一個有時間的行程；都沒有時間可比時，給第一個沒填時間的 */
+export function nextStop(today, now = new Date()) {
+    const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const notOver = (s) => {
+        const overnight = s.endTime && s.startTime && s.endTime < s.startTime;
+        return overnight || (s.endTime || s.startTime) >= time;
+    };
+    const timed = today.filter((s) => s.startTime || s.endTime);
+    return timed.find(notOver) ?? today.find((s) => !s.startTime && !s.endTime) ?? null;
+}
+
 /** 合併行李：同名的不重複加入 */
 export function mergeItems(existing, incoming, tripId) {
     const seen = new Set(existing.map((i) => i.text));

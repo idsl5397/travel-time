@@ -6,7 +6,7 @@ const OPTIONS = {
     fullscreenControl: false, streetViewControl: false, mapTypeControl: false,
     clickableIcons: false, gestureHandling: "greedy",
 };
-const LINE = { strokeColor: "#17614f", strokeOpacity: 0.7, strokeWeight: 3 };
+const LINE = { strokeColor: "#0060b0", strokeOpacity: 0.7, strokeWeight: 3 };
 
 /** 需在 Google Maps 載入完成後才 render */
 export default function TripMap({ trip, stops, onPick, onSelect }) {

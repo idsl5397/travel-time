@@ -14,14 +14,22 @@ export default defineConfig({
               "icon-512.png",
               "icon-1024.png",
               "apple-touch-icon.png",
-              "favicon.ico",
+              "logo.png",
           ],
+          workbox: {
+              // 中文字型檔案多，用到才下載，之後離線也能用
+              runtimeCaching: [{
+                  urlPattern: ({ request }) => request.destination === "font",
+                  handler: "CacheFirst",
+                  options: { cacheName: "fonts", expiration: { maxEntries: 150 } },
+              }],
+          },
           manifest: {
               name: "旅遊小工具",
               short_name: "旅遊小工具",
               description: "排行程、看地圖、收行李",
-              theme_color: "#ffffff",
-              background_color: "#f3f6f3",
+              theme_color: "#dff1f6",
+              background_color: "#dff1f6",
               display: "standalone",
               start_url: "/",
               icons: [

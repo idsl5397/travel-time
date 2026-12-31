@@ -1,5 +1,8 @@
 import { useState } from "react";
-import { ChevronDown, ListPlus, Plus, X } from "lucide-react";
+import { Check, ListPlus, Plus, X } from "lucide-react";
+import FlightProgress from "../components/FlightProgress.jsx";
+import Ghost from "../components/Ghost.jsx";
+import { CategoryIcon } from "../components/Icons.jsx";
 import Sheet from "../components/Sheet.jsx";
 import { packingTemplates } from "../data/packingTemplates.js";
 import { CATEGORIES } from "../lib/model.js";
@@ -9,9 +12,19 @@ import { showToast } from "../lib/toast.js";
 export default function PackTab({ trip, data }) {
     const [text, setText] = useState("");
     const [category, setCategory] = useState("其他");
+    const [only, setOnly] = useState(null); // 只看某一類；null 為全部
+    const [hideDone, setHideDone] = useState(false);
     const [importing, setImporting] = useState(false);
     const items = data.items.filter((i) => i.tripId === trip.id);
     const packed = items.filter((i) => i.checked);
+    const left = items.length - packed.length;
+    // 某一類被刪光時自動回到全部
+    const filter = items.some((i) => i.category === only) ? only : null;
+    const groups = CATEGORIES.map((name) => {
+        const all = items.filter((i) => i.category === name);
+        return { name, all, done: all.filter((i) => i.checked).length, rows: hideDone ? all.filter((i) => !i.checked) : all };
+    }).filter((g) => g.all.length);
+    const shown = groups.filter((g) => (!filter || g.name === filter) && g.rows.length);
 
     const add = (e) => {
         e.preventDefault();
@@ -19,6 +32,12 @@ export default function PackTab({ trip, data }) {
         if (!name) return;
         if (!addItems(trip.id, [{ text: name, category }])) return showToast(`清單裡已經有「${name}」`);
         setText("");
+        if (filter && filter !== category) setOnly(category);
+    };
+    const pickCategory = (name) => {
+        const next = filter === name ? null : name;
+        setOnly(next);
+        if (next) setCategory(next); // 正在看哪一類，新增就放哪一類
     };
     const uncheckAll = () => {
         const ids = packed.map((i) => i.id);
@@ -30,12 +49,26 @@ export default function PackTab({ trip, data }) {
     return (
         <>
             {items.length > 0 && (
-                <div className="progress">
-                    <p>
-                        <b>{packed.length === items.length ? "都收好了，出發吧" : `還有 ${items.length - packed.length} 樣沒收`}</b>
-                        <span>{packed.length}/{items.length}</span>
-                    </p>
-                    <progress value={packed.length} max={items.length} aria-label="打包進度" />
+                <section className="pack-hero">
+                    <Ghost size={84} happy={left === 0} />
+                    <div>
+                        <p><b>{left ? <>還有 <em>{left}</em> 樣沒收</> : "都收好了，出發吧！"}</b><span>{packed.length}/{items.length}</span></p>
+                        <FlightProgress value={packed.length} max={items.length} label="打包進度" />
+                    </div>
+                </section>
+            )}
+
+            {groups.length > 1 && (
+                <div className="cat-strip" role="group" aria-label="依分類查看">
+                    {groups.map((g) => (
+                        <button key={g.name} type="button" aria-pressed={filter === g.name} onClick={() => pickCategory(g.name)}>
+                            <span className="ring" style={{ "--at": `${(g.done / g.all.length) * 100}%` }}>
+                                <span>{g.done === g.all.length ? <Check size={22} /> : <CategoryIcon name={g.name} size={22} />}</span>
+                            </span>
+                            <b>{g.name}</b>
+                            <small>{g.done}/{g.all.length}</small>
+                        </button>
+                    ))}
                 </div>
             )}
 
@@ -47,36 +80,38 @@ export default function PackTab({ trip, data }) {
                 <button className="btn primary" aria-label="加入"><Plus size={20} /></button>
             </form>
 
-            {items.length === 0 && (
+            {items.length === 0 ? (
                 <div className="empty slim">
+                    <Ghost size={110} />
                     <h2>行李清單是空的</h2>
                     <p>從模板或之前的旅程帶入，再刪改成這趟要的。</p>
                     <button type="button" className="btn primary" onClick={() => setImporting(true)}><ListPlus size={18} />帶入清單</button>
                 </div>
+            ) : (
+                <label className="switch">
+                    <input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />
+                    <span>只看還沒收的</span>
+                </label>
             )}
 
-            {CATEGORIES.map((c) => {
-                const rows = items.filter((i) => i.category === c);
-                if (!rows.length) return null;
-                const done = rows.filter((i) => i.checked).length;
-                return (
-                    <details key={c} className="pack-group" open>
-                        <summary><b>{c}</b><span>{done}/{rows.length}</span><ChevronDown size={18} /></summary>
-                        <ul>
-                            {rows.map((i) => (
-                                <li key={i.id}>
-                                    <label>
-                                        <input type="checkbox" checked={i.checked} onChange={(e) => setChecked([i.id], e.target.checked)} />
-                                        <span>{i.text}</span>
-                                    </label>
-                                    <button type="button" className="icon-btn" aria-label={`刪除 ${i.text}`}
-                                        onClick={() => clear([i], `已刪除「${i.text}」`)}><X size={18} /></button>
-                                </li>
-                            ))}
-                        </ul>
-                    </details>
-                );
-            })}
+            {shown.map((g) => (
+                <section key={g.name} className="pack-group">
+                    <h2><CategoryIcon name={g.name} />{g.name}<span>{g.done}/{g.all.length}</span></h2>
+                    <ul>
+                        {g.rows.map((i) => (
+                            <li key={i.id} className={i.checked ? "done" : undefined}>
+                                <label>
+                                    <input type="checkbox" checked={i.checked} onChange={(e) => setChecked([i.id], e.target.checked)} />
+                                    <span>{i.text}</span>
+                                </label>
+                                <button type="button" className="icon-btn" aria-label={`刪除 ${i.text}`}
+                                    onClick={() => clear([i], `已刪除「${i.text}」`)}><X size={18} /></button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ))}
+            {items.length > 0 && shown.length === 0 && <p className="all-done">{filter ?? "行李"}都收好了。</p>}
 
             {items.length > 0 && (
                 <div className="pack-actions">

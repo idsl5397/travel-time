@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import Ghost from "../components/Ghost.jsx";
 import StopForm from "../components/StopForm.jsx";
 import Timeline from "../components/Timeline.jsx";
 import { stopsOfDay } from "../lib/model.js";
@@ -18,6 +19,7 @@ export default function PlanTab({ trip, data, date, allDates }) {
                     onMove={(from, to) => reorderStop(trip.id, date, from, to)} />
             ) : (
                 <div className="empty slim">
+                    <Ghost size={110} />
                     <h2>這天還沒有安排</h2>
                     <p>先加一個最想去的地方，其他再慢慢補。</p>
                     <button type="button" className="btn primary" onClick={add}><Plus size={18} />新增行程</button>

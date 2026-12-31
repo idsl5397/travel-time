@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { eachDay, toISODate } from "../src/lib/date.js";
 import {
-    emptyData, mergeItems, migrateLegacy, moveStop, placeStop, stopsOfDay, tripDates, tripStatus, visibleDates,
+    emptyData, mergeItems, migrateLegacy, moveStop, nextStop, placeStop, stopsOfDay, tripDates, tripStatus, visibleDates,
 } from "../src/lib/model.js";
 
 const D = "2026-03-14";
@@ -45,6 +45,16 @@ test("旅程狀態", () => {
     assert.equal(tripStatus(trip, "2026-03-07").label, "還有 3 天");
     assert.equal(tripStatus(trip, "2026-03-12").label, "旅行中・第 3 天");
     assert.equal(tripStatus(trip, "2026-03-13").kind, "past");
+});
+
+test("下一站：看結束時間，跨日不算結束，沒時間的墊後", () => {
+    const at = (h, m = 0) => new Date(2026, 2, 14, h, m);
+    const list = [{ ...stop("a", "09:00"), endTime: "11:00" }, stop("b"), stop("c", "14:00"), { ...stop("d", "22:00"), endTime: "01:00" }];
+    assert.equal(nextStop(list, at(10)).id, "a");
+    assert.equal(nextStop(list, at(12)).id, "c");
+    assert.equal(nextStop(list, at(23)).id, "d");
+    assert.equal(nextStop(list.slice(0, 3), at(20)).id, "b");
+    assert.equal(nextStop(list.slice(0, 1), at(20)), null);
 });
 
 test("行李合併不重複、一律未勾選", () => {

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { GripVertical, MapPin, Navigation } from "lucide-react";
+import { KindIcon } from "./Icons.jsx";
 import { directionsUrl } from "../lib/maps.js";
 
 export default function Timeline({ stops, onOpen, onMove }) {
@@ -56,6 +57,7 @@ export default function Timeline({ stops, onOpen, onMove }) {
                         </div>
                         <span className="stop-dot">{i + 1}</span>
                         <div className="stop-card">
+                            <KindIcon stop={s} />
                             <button type="button" className="stop-main" onClick={() => onOpen(s)}>
                                 <b>{s.title}</b>
                                 {s.location && s.location !== s.title && (
