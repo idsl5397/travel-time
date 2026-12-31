@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ChevronLeft, Luggage, Map, Pencil, Route, Users } from "lucide-react";
+import { ChevronLeft, Luggage, Map, Pencil, Route, Users, Wallet } from "lucide-react";
 import CompanionsSheet from "../components/CompanionsSheet.jsx";
 import TripForm from "../components/TripForm.jsx";
 import DayStrip from "../components/DayStrip.jsx";
 import PlanTab from "./PlanTab.jsx";
 import MapTab from "./MapTab.jsx";
 import PackTab from "./PackTab.jsx";
+import MoneyTab from "./MoneyTab.jsx";
 import { formatRange, toISODate } from "../lib/date.js";
 import { tripDates, visibleDates } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
@@ -17,6 +18,7 @@ const TABS = [
     { id: "plan", label: "行程", icon: <Route size={22} /> },
     { id: "map", label: "地圖", icon: <Map size={22} /> },
     { id: "pack", label: "行李", icon: <Luggage size={22} /> },
+    { id: "money", label: "記帳", icon: <Wallet size={22} /> },
 ];
 
 export default function TripPage({ trip, tab, data }) {
@@ -59,7 +61,7 @@ export default function TripPage({ trip, tab, data }) {
                         <Pencil size={20} />
                     </button>
                 </div>
-                {view !== "pack" && <DayStrip dates={dates} allDates={allDates} value={date} onChange={setPicked} />}
+                {(view === "plan" || view === "map") && <DayStrip dates={dates} allDates={allDates} value={date} onChange={setPicked} />}
             </header>
 
             <main className={`page has-tabs ${view === "map" ? "map-page" : ""} ${wide && view === "plan" ? "split" : ""}`}>
@@ -68,6 +70,7 @@ export default function TripPage({ trip, tab, data }) {
                     <div className="map-pane"><MapTab trip={trip} data={data} date={date} allDates={allDates} /></div>
                 )}
                 {view === "pack" && <PackTab trip={trip} data={data} />}
+                {view === "money" && <MoneyTab trip={trip} data={data} />}
             </main>
 
             <nav className="tabs" aria-label="旅程分頁">

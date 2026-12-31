@@ -22,7 +22,7 @@ function cloud() {
             }
             for (const t in p.deletes) del(t, p.deletes[t]);
             del("trips", p.deleteTrips);
-            for (const t of ["stops", "items", "journals"]) db[t] = db[t].filter((r) => db.trips.some((x) => x.id === r.tripId));
+            for (const t of ["stops", "items", "journals", "expenses"]) db[t] = db[t].filter((r) => db.trips.some((x) => x.id === r.tripId));
         },
     };
 }
@@ -126,9 +126,20 @@ test("欄位對應來回一致，舊資料缺欄位時補預設值", () => {
 });
 
 test("旅程目的地能存能讀，舊旅程沒有目的地也能上傳", () => {
-    const t = { ...trip("t"), destination: "東京", destLat: 35.6, destLng: 139.7, destZoom: 9 };
-    assert.deepEqual(fromRow("trips", toRow("trips", t)), t);
+    const t = { ...trip("t"), destination: "東京", destLat: 35.6, destLng: 139.7, destZoom: 9, rates: { JPY: 0.21 } };
+    assert.deepEqual(fromRow("trips", { ...toRow("trips", t), former: {} }), { ...t, former: {} });
     assert.equal(toRow("trips", trip("t")).destination, "");
+});
+
+test("花費跟著同步；離開旅伴的名字只讀不寫", async () => {
+    const { a, b } = await pair();
+    const row = { id: "e", tripId: "t", title: "拉麵", amount: 10, currency: "JPY", payer: "u", split: ["u"], date: "2027-01-01" };
+    b.edit(() => ({ expenses: [row] }));
+    await b.sync(); await a.sync();
+    assert.deepEqual(a.data.expenses, [row]);
+    assert.deepEqual(fromRow("expenses", toRow("expenses", { ...row, category: "餐飲", createdAt: "x" })), { ...row, category: "餐飲", createdAt: "x" });
+    assert.equal("former" in toRow("trips", { ...trip("t"), former: { u: "n" } }), false);
+    assert.deepEqual(toRow("trips", trip("t")).rates, {});
 });
 
 test("行李區分個人與共用", () => {

@@ -1,7 +1,7 @@
 // 用網址 hash 記住目前頁面，手機的返回鍵和重新整理才會正常
 import { useSyncExternalStore } from "react";
 
-const TABS = ["plan", "map", "pack"];
+const TABS = ["plan", "map", "pack", "money"];
 
 function subscribe(fn) {
     window.addEventListener("hashchange", fn);

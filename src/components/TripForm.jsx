@@ -69,7 +69,7 @@ export default function TripForm({ trip, onClose, onSaved, onDelete, companions 
                     </div>
                 </fieldset>
                 {error && <p className="error" role="alert">{error}</p>}
-                {confirming && <p className="error" role="alert">{companions} 位旅伴也會看不到這趟旅程，他們的個人行李會一起刪除，無法復原。</p>}
+                {confirming && <p className="error" role="alert">{companions} 位旅伴也會看不到這趟旅程，記帳和他們的個人行李會一起刪除，無法復原。</p>}
                 <div className="form-actions">
                     {onDelete && (
                         <button type="button" className="btn danger" 

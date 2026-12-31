@@ -3,7 +3,7 @@
 import { TABLES } from "./model.js";
 
 const CHILDREN = TABLES.filter((t) => t !== "trips");
-export const emptyPending = () => ({ trips: {}, stops: {}, items: {}, journals: {} });
+export const emptyPending = () => Object.fromEntries(TABLES.map((t) => [t, {}]));
 export const countPending = (p) => TABLES.reduce((n, t) => n + Object.keys(p[t]).length, 0);
 
 const byId = (rows) => new Map(rows.map((r) => [r.id, r]));

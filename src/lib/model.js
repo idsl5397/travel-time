@@ -2,10 +2,10 @@
 import { diffDays, eachDay, toISODate } from "./date.js";
 
 export const CATEGORIES = ["證件", "電子產品", "衣物", "盥洗用品", "藥品", "其他"];
-export const TABLES = ["trips", "stops", "items", "journals"];
+export const TABLES = ["trips", "stops", "items", "journals", "expenses"];
 const LONG_TRIP = 31;
 
-export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [], members: [] });
+export const emptyData = () => ({ version: 1, trips: [], stops: [], items: [], journals: [], expenses: [], members: [] });
 
 export function newId() {
     // randomUUID 只在 https / localhost 有；用區網 IP 開啟時要自己產生

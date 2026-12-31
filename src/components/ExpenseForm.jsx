@@ -1,0 +1,121 @@
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import Sheet from "./Sheet.jsx";
+import { ExpenseIcon } from "./Icons.jsx";
+import { CURRENCIES, EXPENSE_CATEGORIES, HOME, formatMoney, parseAmount, shareOut, toHome } from "../lib/money.js";
+import { removeExpense, saveExpense } from "../lib/store.js";
+import { showToast } from "../lib/toast.js";
+
+/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增 */
+export default function ExpenseForm({ trip, expense, people, onClose }) {
+    const [form, setForm] = useState(() => ({ title: "", category: "餐飲", ...expense, amount: String(expense.amount ?? "") }));
+    const [rateText, setRateText] = useState(null); // null：沒動過，沿用旅程的匯率
+    const [error, setError] = useState("");
+    const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+    const foreign = form.currency !== HOME;
+    const rate = rateText ?? String(trip.rates?.[form.currency] ?? "");
+    const amount = parseAmount(form.amount);
+    const home = amount && toHome({ amount, currency: form.currency }, { [form.currency]: parseAmount(rate) });
+    const each = home && form.split.length > 0 ? Math.max(...shareOut(home, form.split).values()) : null;
+
+    const toggle = (id) => set({ split: form.split.includes(id) ? form.split.filter((x) => x !== id) : [...form.split, id] });
+
+    const submit = (e) => {
+        e.preventDefault();
+        if (!amount || Math.round(amount * 100) < 1) return setError("請填寫金額");
+        if (foreign && !parseAmount(rate)) return setError(`請填寫 1 ${form.currency} 等於多少台幣`);
+        if (!form.split.length) return setError("請至少選一個人分攤");
+        saveExpense(
+            { ...form, title: form.title.trim() || form.category, amount: Math.round(amount * 100) / 100 },
+            foreign && rateText !== null ? { [form.currency]: parseAmount(rate) } : null,
+        );
+        onClose();
+    };
+    const remove = () => {
+        const undo = removeExpense(expense.id);
+        onClose();
+        showToast(`已刪除「${expense.title}」`, undo);
+    };
+
+    return (
+        <Sheet title={expense.id ? "編輯花費" : "記一筆"} onClose={onClose}>
+            <form onSubmit={submit} className="form">
+                <div className="field-row money-row">
+                    <label className="field">
+                        <span>金額</span>
+                        <input className="amount" inputMode="decimal" autoComplete="off" value={form.amount} placeholder="0" maxLength={16}
+                            onChange={(e) => set({ amount: e.target.value })} />
+                    </label>
+                    <label className="field">
+                        <span>幣別</span>
+                        <select value={form.currency} onChange={(e) => { set({ currency: e.target.value }); setRateText(null); }}>
+                            {Object.entries(CURRENCIES).map(([code, name]) => <option key={code} value={code}>{name} {code}</option>)}
+                        </select>
+                    </label>
+                </div>
+                {foreign && (
+                    <div className="field">
+                        <label className="rate">
+                            <span>1 {form.currency} ＝</span>
+                            <input inputMode="decimal" autoComplete="off" value={rate} placeholder="匯率" maxLength={12}
+                                onChange={(e) => setRateText(e.target.value)} />
+                            <span>台幣</span>
+                        </label>
+                        <p className="hint">{home ? `約 ${formatMoney(home)}。` : ""}改匯率會套用到這趟所有的{CURRENCIES[form.currency]}花費。</p>
+                    </div>
+                )}
+                <label className="field">
+                    <span>買了什麼（選填）</span>
+                    <input value={form.title} maxLength={60} placeholder="例如：一蘭拉麵" onChange={(e) => set({ title: e.target.value })} />
+                </label>
+                <fieldset className="field">
+                    <legend>分類</legend>
+                    <div className="chips">
+                        {EXPENSE_CATEGORIES.map((c) => (
+                            <label key={c}>
+                                <input type="radio" name="category" checked={form.category === c} onChange={() => set({ category: c })} />
+                                <span><ExpenseIcon name={c} />{c}</span>
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
+                {people.length > 1 && (
+                    <>
+                        <fieldset className="field">
+                            <legend>誰付的</legend>
+                            <div className="chips">
+                                {people.map((p) => (
+                                    <label key={p.id}>
+                                        <input type="radio" name="payer" checked={form.payer === p.id} onChange={() => set({ payer: p.id })} />
+                                        <span>{p.name}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                        <fieldset className="field">
+                            <legend>哪些人分攤{each !== null && `・每人約 ${formatMoney(each)}`}</legend>
+                            <div className="chips">
+                                {people.map((p) => (
+                                    <label key={p.id}>
+                                        <input type="checkbox" checked={form.split.includes(p.id)} onChange={() => toggle(p.id)} />
+                                        <span>{p.name}</span>
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                    </>
+                )}
+                <label className="field">
+                    <span>日期</span>
+                    <input type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
+                </label>
+                {error && <p className="error" role="alert">{error}</p>}
+                <div className="form-actions">
+                    {expense.id && <button type="button" className="btn danger" onClick={remove}><Trash2 size={18} />刪除</button>}
+                    <button className="btn primary">{expense.id ? "儲存" : "記下來"}</button>
+                </div>
+            </form>
+        </Sheet>
+    );
+}

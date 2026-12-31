@@ -81,7 +81,7 @@ export default function CompanionsSheet({ trip, members, isOwner, onClose }) {
                                 )}
                                 {asking === m.userId && (
                                     <div className="confirm">
-                                        <p>{me ? "退出後就看不到這趟旅程，你的個人行李清單也會刪除。" : `移除後，${m.name} 會看不到這趟旅程，對方的個人行李清單也會刪除。`}</p>
+                                        <p>{me ? "退出後就看不到這趟旅程，你的個人行李清單也會刪除，記過的帳會留下。" : `移除後，${m.name} 會看不到這趟旅程，對方的個人行李清單也會刪除，記過的帳會留下。`}</p>
                                         <button type="button" className="btn" onClick={() => setAsking(null)}>取消</button>
                                         <button type="button" className="btn danger" disabled={busy} onClick={() => remove(m)}>{me ? "退出" : "移除"}</button>
                                     </div>

@@ -1,4 +1,4 @@
-import { Bath, Backpack, BedDouble, IdCard, Landmark, MapPin, Pill, Plug, Shirt, ShoppingBag, TramFront, Utensils } from "lucide-react";
+import { Bath, Backpack, BedDouble, IdCard, Landmark, MapPin, Pill, Plug, Shirt, ShoppingBag, Ticket, TramFront, Utensils } from "lucide-react";
 
 // 從文字猜行程類型，只用來配圖示；猜不到就用一般地點。順序有意義，例如「飯店」要先於「飯」
 const KINDS = [
@@ -20,4 +20,13 @@ const CATEGORY_ICONS = { 證件: IdCard, 電子產品: Plug, 衣物: Shirt, 盥�
 export function CategoryIcon({ name, size = 20 }) {
     const Icon = CATEGORY_ICONS[name] ?? Backpack;
     return <Icon size={size} aria-hidden="true" />;
+}
+
+const EXPENSE_ICONS = {
+    餐飲: ["food", Utensils], 交通: ["move", TramFront], 住宿: ["stay", BedDouble], 門票: ["sight", Ticket], 購物: ["shop", ShoppingBag],
+};
+
+export function ExpenseIcon({ name, badge = false }) {
+    const [kind, Icon] = EXPENSE_ICONS[name] ?? ["place", Backpack];
+    return badge ? <span className={`kind ${kind}`} aria-hidden="true"><Icon size={20} /></span> : <Icon size={18} aria-hidden="true" />;
 }

@@ -1,10 +1,11 @@
 // 與 Supabase 資料表的對應和讀寫
-import { journalId } from "./model.js";
+import { TABLES, journalId } from "./model.js";
 
 const COLUMNS = {
     trips: {
         id: "id", title: "title", startDate: "start_date", endDate: "end_date", cover: "cover",
         destination: "destination", destLat: "dest_lat", destLng: "dest_lng", destZoom: "dest_zoom",
+        rates: "rates", former: "former",
     },
     stops: {
         id: "id", tripId: "trip_id", date: "date", title: "title", location: "location", lat: "lat", lng: "lng",
@@ -12,12 +13,17 @@ const COLUMNS = {
     },
     items: { id: "id", tripId: "trip_id", text: "text", category: "category", checked: "checked" },
     members: { tripId: "trip_id", userId: "user_id", role: "role", name: "name" },
+    expenses: {
+        id: "id", tripId: "trip_id", title: "title", category: "category", amount: "amount", currency: "currency",
+        payer: "payer", split: "split", date: "date", createdAt: "created_at",
+    },
     journals: { tripId: "trip_id", date: "date", text: "text" },
 };
 const DEFAULTS = {
-    trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null },
+    trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null, rates: {} },
     stops: { location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", sort: 0 },
     items: { category: "其他", checked: false, shared: false },
+    expenses: { category: "其他", currency: "TWD", payer: null, split: [] },
     journals: { text: "" },
 };
 // 資料表名稱與排序欄位（分頁需要固定順序）
@@ -30,6 +36,7 @@ export function toRow(table, obj, userId) {
     const row = Object.fromEntries(
         Object.entries(COLUMNS[table]).map(([k, col]) => [col, obj[k] ?? DEFAULTS[table][k]]),
     );
+    if (table === "trips") delete row.former; // 只由資料庫寫入
     // 行李的 user_id 為空代表共用
     if (table === "items") row.user_id = obj.shared ? null : userId;
     return row;
@@ -66,10 +73,9 @@ export function createRemote(client, getUserId) {
 
     return {
         async fetchAll() {
-            const [trips, stops, items, journals, members] = await Promise.all(
-                ["trips", "stops", "items", "journals", "members"].map(fetchTable),
-            );
-            return { trips, stops, items, journals, members };
+            const names = [...TABLES, "members"];
+            const tables = await Promise.all(names.map(fetchTable));
+            return Object.fromEntries(names.map((t, i) => [t, tables[i]]));
         },
         async push({ insertTrips, updateTrips, upserts, deletes, deleteTrips }) {
             if (insertTrips.length) await ok(client.from("trips").insert(insertTrips.map((r) => toRow("trips", r))));
@@ -83,7 +89,7 @@ export function createRemote(client, getUserId) {
                     await ok(client.from(table).upsert(part.map((r) => toRow(table, r, getUserId())), { onConflict }));
                 }
             }
-            for (const table of ["stops", "items"]) {
+            for (const table of ["stops", "items", "expenses"]) {
                 for (const part of chunks(deletes[table])) {
                     await ok(client.from(table).delete().in("id", part.map((r) => r.id)));
                 }

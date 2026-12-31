@@ -314,6 +314,22 @@ export function saveJournal(tripId, date, text) {
     });
 }
 
+/** 存一筆花費；rates 有值時一起更新旅程的匯率 */
+export function saveExpense(expense, rates = null) {
+    const row = { ...expense, id: expense.id ?? newId(), createdAt: expense.createdAt ?? new Date().toISOString() };
+    // 沒登入時沒有使用者 id，留空代表旅程建立者自己
+    if (row.payer === "me") Object.assign(row, { payer: null, split: [] });
+    const exists = data.expenses.some((e) => e.id === row.id);
+    commit({
+        ...data,
+        expenses: exists ? data.expenses.map((e) => (e.id === row.id ? row : e)) : [...data.expenses, row],
+        trips: rates ? data.trips.map((t) => (t.id === row.tripId ? { ...t, rates: { ...t.rates, ...rates } } : t)) : data.trips,
+    });
+    return row.id;
+}
+
+export const removeExpense = (id) => removeWhere((t, r) => t === "expenses" && r.id === id);
+
 /** 回傳實際加入的數量 */
 export function addItems(tripId, incoming, shared = false) {
     const existing = data.items.filter((i) => i.tripId === tripId && Boolean(i.shared) === shared);
