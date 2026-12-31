@@ -254,6 +254,9 @@ input:not([type="checkbox"], [type="radio"]), select, textarea {
   width: 100%; min-height: 46px; padding: 10px 12px; font-size: 1rem;
   background: var(--surface); border: 1.5px solid #a9c0cc; border-radius: 16px;
 }
+/* iPhone 的日期、時間欄位有內建最小寬度，會撐破欄位黏在一起；取消原生外觀才會聽版面的 */
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { margin: 0; text-align: left; }
 textarea { resize: vertical; display: block; line-height: 1.6; }
 ::placeholder { color: #60788a; opacity: 1; }
 .form { display: grid; gap: 16px; }
@@ -265,7 +268,8 @@ textarea { resize: vertical; display: block; line-height: 1.6; }
 .place-options li { display: grid; min-height: 48px; padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .place-options li:hover, .place-options [aria-selected="true"] { background: var(--primary-soft); }
 .place-options p { padding: 6px 12px; text-align: right; color: var(--muted); font-size: 0.75rem; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 350px) { .field-row { grid-template-columns: minmax(0, 1fr); } }
 .located { display: flex; align-items: center; gap: 6px; margin-top: -8px; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
 .form-actions { display: flex; gap: 10px; margin-top: 4px; }
 .form-actions .primary { flex: 1; }
