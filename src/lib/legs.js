@@ -34,6 +34,19 @@ export function formatDuration(ms) {
     return `${Math.floor(minutes / 60)} 小時${minutes % 60 ? ` ${minutes % 60} 分` : ""}`;
 }
 
+const minutesOf = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+/** 兩站之間的時間排不排得下。travel 是移動時間（毫秒），還不知道就不給；沒問題或無法判斷時回傳 null */
+export function timeProblem(from, to, travel = 0) {
+    const leave = from.endTime || from.startTime;
+    if (!leave || !to.startTime) return null;
+    if (from.startTime && from.endTime && from.endTime < from.startTime) return null; // 玩到半夜，跨日了
+    const gap = minutesOf(to.startTime) - minutesOf(leave);
+    if (gap < 0) return "和上一站的時間衝突";
+    if (Math.round(travel / 60000) <= gap) return null;
+    return gap ? `中間只有 ${formatDuration(gap * 60000)}，可能來不及` : "中間沒有留移動時間";
+}
+
 /** 在 Google 地圖打開這一段 */
 export function legUrl({ from, to }, mode) {
     return `https://www.google.com/maps/dir/?${new URLSearchParams({

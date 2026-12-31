@@ -65,7 +65,7 @@ export default function TripPage({ trip, tab, data }) {
             </header>
 
             <main className={`page has-tabs ${view === "map" ? "map-page" : ""} ${wide && view === "plan" ? "split" : ""}`}>
-                {view === "plan" && <div><PlanTab trip={trip} data={data} date={date} allDates={allDates} /></div>}
+                {view === "plan" && <div><PlanTab trip={trip} data={data} date={date} allDates={allDates} wide={wide} /></div>}
                 {(view === "map" || (wide && view === "plan")) && (
                     <div className="map-pane"><MapTab trip={trip} data={data} date={date} allDates={allDates} /></div>
                 )}

@@ -197,6 +197,16 @@ button { cursor: pointer; border: 0; background: none; }
   border-radius: 50%; background: var(--primary); color: #fff; font-size: 0.8125rem; font-weight: 700;
 }
 .stop-card { display: flex; align-items: flex-start; padding: 6px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--lift); }
+.leg-row { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: -6px 0 -2px; font-size: 0.875rem; }
+.leg-row a { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; color: var(--muted); }
+.leg-row a svg { flex: none; }
+.leg-row a svg:last-child { opacity: 0.6; }
+.leg-row p { display: flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #fbe6c4; font-weight: 600; }
+.leg-row p svg { flex: none; }
+.stop:has(.leg-row) .stop-time, .stop:has(.leg-row) .stop-dot, .stop:has(.leg-row) .stop-card { grid-row: 2; }
+.dragging .leg-row { visibility: hidden; }
+.modes button { flex: 1 1 auto; min-height: 44px; padding: 0 6px; white-space: nowrap; }
+.route-note { margin-top: 4px; color: var(--muted); font-size: 0.875rem; text-align: center; }
 .stop-main { flex: 1; min-width: 0; min-height: 44px; display: grid; gap: 2px; align-content: center; padding: 0 4px 0 10px; text-align: left; overflow-wrap: anywhere; }
 .stop-place { display: flex; gap: 4px; color: var(--muted); font-size: 0.875rem; }
 .stop-place svg { flex: none; margin-top: 3px; }

@@ -3,12 +3,9 @@ import { Navigation, Pencil } from "lucide-react";
 import RouteBar from "../components/RouteBar.jsx";
 import StopForm from "../components/StopForm.jsx";
 import TripMap from "../components/TripMap.jsx";
-import { MODES, legsOf, suggestMode } from "../lib/legs.js";
-import { directionsUrl, useMaps } from "../lib/maps.js";
+import { directionsUrl } from "../lib/maps.js";
 import { stopsOfDay } from "../lib/model.js";
-import { useLegs } from "../lib/useLegs.js";
-
-const MODE_KEY = "travel_time_mode";
+import { useDayRoute } from "../lib/useDayRoute.js";
 
 const MESSAGES = {
     nokey: "尚未設定 Google 地圖金鑰，所以無法顯示地圖。",
@@ -16,20 +13,11 @@ const MESSAGES = {
 };
 
 export default function MapTab({ trip, data, date, allDates }) {
-    const maps = useMaps();
     const [editing, setEditing] = useState(null);
     const [selectedId, setSelectedId] = useState(null);
     // 編號與行程頁一致
     const stops = stopsOfDay(data.stops, trip.id, date).map((s, i) => ({ ...s, number: i + 1 }));
-    const located = stops.filter((s) => s.lat != null);
-    // 選過的交通方式會記住；沒選過就依距離建議
-    const [picked, setPicked] = useState(() => localStorage.getItem(MODE_KEY));
-    const mode = picked in MODES ? picked : suggestMode(legsOf(located));
-    const { legs, retry } = useLegs(located, mode, date, maps === "ready");
-    const pickMode = (next) => {
-        setPicked(next);
-        try { localStorage.setItem(MODE_KEY, next); } catch { /* 記不住也不影響使用 */ }
-    };
+    const { maps, located, mode, pickMode, legs, retry } = useDayRoute(stops, date, true);
     const missing = stops.length - located.length;
     const selected = stops.find((s) => s.id === selectedId);
     const edit = (s) => setEditing(data.stops.find((x) => x.id === s.id));

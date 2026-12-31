@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { GripVertical, MapPin, Navigation } from "lucide-react";
 import { KindIcon } from "./Icons.jsx";
+import LegRow from "./LegRow.jsx";
 import { directionsUrl } from "../lib/maps.js";
 
-export default function Timeline({ stops, onOpen, onMove }) {
+export default function Timeline({ stops, onOpen, onMove, route }) {
     const listRef = useRef(null);
     const [drag, setDrag] = useState(null); // { from, to, dy, startY, boxes }
 
@@ -45,12 +46,16 @@ export default function Timeline({ stops, onOpen, onMove }) {
         return undefined;
     };
 
+    const legTo = (i) => route.legs.find((l) => l.to.id === stops[i].id);
+    const offline = route.maps === "error" || route.maps === "nokey";
+
     return (
         <ol className={drag ? "timeline dragging" : "timeline"} ref={listRef}>
             {stops.map((s, i) => {
                 const url = directionsUrl(s);
                 return (
                     <li key={s.id} className={drag?.from === i ? "stop lifted" : "stop"} style={{ transform: offset(i) }}>
+                        {i > 0 && <LegRow from={stops[i - 1]} to={s} leg={legTo(i)} mode={route.mode} offline={offline} />}
                         <div className="stop-time">
                             {s.startTime && <b>{s.startTime}</b>}
                             {s.endTime && <span>{s.startTime ? "" : "至 "}{s.endTime}</span>}

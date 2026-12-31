@@ -34,10 +34,11 @@ function subscribe(fn) {
     return () => listeners.delete(fn);
 }
 
-export function useMaps() {
+/** wanted 為 false 時先不載入 */
+export function useMaps(wanted = true) {
     useEffect(() => {
-        if (status === "idle") load();
-    }, []);
+        if (wanted && status === "idle") load();
+    }, [wanted]);
     return useSyncExternalStore(subscribe, () => status);
 }
 

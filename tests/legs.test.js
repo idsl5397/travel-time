@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { departureTime, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, zonedTime } from "../src/lib/legs.js";
+import { departureTime, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, timeProblem, zonedTime } from "../src/lib/legs.js";
 
 const at = (lat, lng, more) => ({ lat, lng, ...more });
 const [taipei, tower101] = [at(25.0478, 121.517), at(25.0339, 121.5645)];
@@ -41,4 +41,18 @@ test("連結帶起點、終點和方式；只有大眾運輸和時間有關", ()
     assert.deepEqual(["origin", "destination", "travelmode"].map((k) => url.searchParams.get(k)), ["25,121", "25.0339,121.5645", "transit"]);
     assert.equal(legKey(leg, "walk", "a"), legKey(leg, "walk", "b"));
     assert.notEqual(legKey(leg, "transit", "a"), legKey(leg, "transit", "b"));
+});
+
+test("兩站之間時間排不下會提醒，資料不足就不判斷", () => {
+    const s = (startTime = "", endTime = "") => ({ startTime, endTime });
+    const min = (n) => n * 60000;
+    assert.equal(timeProblem(s("09:00", "10:00"), s("10:30"), min(30)), null);
+    assert.equal(timeProblem(s("09:00", "10:00"), s("10:30"), min(31)), "中間只有 30 分，可能來不及");
+    assert.equal(timeProblem(s("09:00"), s("10:30"), min(120)), "中間只有 1 小時 30 分，可能來不及");
+    assert.equal(timeProblem(s("09:00", "10:00"), s("10:00"), min(5)), "中間沒有留移動時間");
+    assert.equal(timeProblem(s("09:00", "10:00"), s("10:00")), null);
+    assert.equal(timeProblem(s("09:00", "11:00"), s("10:30")), "和上一站的時間衝突");
+    for (const [a, b] of [[s(), s("10:00")], [s("09:00"), s()], [s("22:00", "01:00"), s("23:00")]]) {
+        assert.equal(timeProblem(a, b, min(500)), null);
+    }
 });

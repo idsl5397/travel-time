@@ -1,7 +1,6 @@
-import { Car, ExternalLink, Footprints, RotateCw, TramFront } from "lucide-react";
+import { ExternalLink, RotateCw } from "lucide-react";
+import ModePicker from "./ModePicker.jsx";
 import { MODES, formatDistance, formatDuration, legUrl } from "../lib/legs.js";
-
-const ICONS = { walk: <Footprints size={18} />, drive: <Car size={18} />, transit: <TramFront size={18} /> };
 
 function detail({ status, meters, ms }) {
     if (status === "loading") return "查詢中…";
@@ -17,11 +16,7 @@ export default function RouteBar({ legs, mode, onMode, onRetry }) {
     const failed = legs.some((l) => l.status === "error");
     return (
         <div className="route-bar">
-            <div className="segments" role="group" aria-label="交通方式">
-                {Object.entries(MODES).map(([id, { label }]) => (
-                    <button key={id} type="button" aria-pressed={mode === id} onClick={() => onMode(id)}>{ICONS[id]}{label}</button>
-                ))}
-            </div>
+            <ModePicker mode={mode} onMode={onMode} />
             <ul className="leg-strip">
                 {legs.map((leg) => (
                     <li key={leg.key + leg.to.id}>
