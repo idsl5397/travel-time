@@ -51,7 +51,7 @@ export default function TripsPage({ data }) {
             <TripList title="接下來的旅程" trips={later} data={data} onLongPress={setDeletingId} />
             <TripList title="去過的" trips={past} data={data} onLongPress={setDeletingId} />
 
-            {deleting && <DeleteTripSheet key={deleting.id} trip={deleting} data={data} onClose={() => setDeletingId(null)} />}
+            {deleting && <DeleteTripSheet trip={deleting} data={data} onClose={() => setDeletingId(null)} />}
             {adding && (
                 <TripForm onClose={() => setAdding(false)} onSaved={(id) => { window.location.hash = tripHref(id); }} />
             )}
