@@ -7,9 +7,41 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>旅遊小工具</title>
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="旅遊小工具" />
+    <!-- iPhone 從主畫面打開時的第一個畫面，每種螢幕要一張 -->
+    <link rel="apple-touch-startup-image" href="/splash/640x1136.png" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="/splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="preload" as="image" href="/cats/suitcase.webp" />
+    <style>
+      /* 程式載入前就要看得到，所以直接寫在這裡；程式內的載入畫面也用同一份 */
+      html { background: #dff1f6; }
+      .splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; color: #17324a; font-family: Huninn, system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+      .splash img { display: block; }
+      .splash p { height: 24px; margin: 16px 0 0; line-height: 24px; }
+      .splash a { position: absolute; top: calc(50% + 130px); left: 50%; translate: -50%; padding: 12px 20px; color: #0060b0; visibility: hidden; animation: splash-help 0s 10s forwards; white-space: nowrap; }
+      @keyframes splash-help { to { visibility: visible; } }
+      @media (prefers-reduced-motion: no-preference) {
+        .splash img { transform-origin: 50% 100%; animation: splash-hop 1.4s ease-in-out infinite; }
+        @keyframes splash-hop { 0%, 60%, 100% { transform: none; } 70% { transform: scale(1.04, 0.94); } 82% { transform: translateY(-10px) rotate(-3deg); } }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="splash" role="status"><img src="/cats/suitcase.webp" alt="" width="160" height="160" /><p>正在打開行李箱…</p><a href="/">等太久了？重新載入</a></div></div>
+    <noscript>請開啟 JavaScript 才能使用。</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

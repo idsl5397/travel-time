@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LogOut, RefreshCw } from "lucide-react";
 import PasskeyHint from "./PasskeyHint.jsx";
+import Version from "./Version.jsx";
 import Sheet from "./Sheet.jsx";
 import { canSignIn, signIn, signOut, syncNow, useAccount } from "../lib/store.js";
 
@@ -57,6 +58,7 @@ export default function Account() {
                                 <PasskeyHint />
                             </>
                         )}
+                        <Version />
                     </div>
                 </Sheet>
             )}

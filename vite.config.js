@@ -1,16 +1,20 @@
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import {VitePWA} from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // 顯示在帳號頁，方便確認每個人用的是哪一版
+  define: { __BUILD__: JSON.stringify({ id: (process.env.VERCEL_GIT_COMMIT_SHA ?? "本機").slice(0, 7), at: new Date().toISOString() }) },
   // Windows 的命令列工具當掉時會留下這種檔案，監看它會讓開發伺服器停掉
   server: { watch: { ignored: ["**/*.stackdump"] } },
   plugins: [
       react()
   ,
       VitePWA({
-          registerType: "autoUpdate",
+          // 新版下載好先等著，由 src/lib/update.js 決定何時換上
+          registerType: "prompt",
           includeAssets: [
               "icon-192.png",
               "icon-512.png",
@@ -20,6 +24,7 @@ export default defineConfig({
               "cats/*.webp",
           ],
           workbox: {
+              cleanupOutdatedCaches: true,
               // 中文字型檔案多，用到才下載，之後離線也能用
               runtimeCaching: [{
                   urlPattern: ({ request }) => request.destination === "font",

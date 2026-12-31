@@ -10,6 +10,7 @@ import { showToast } from "./toast.js";
 
 const KEY = "travel_time_v1";
 const USER_KEY = "travel_time_user";
+const SYNCED_KEY = "travel_time_synced"; // 這個帳號在這台裝置上已經抓過資料
 const SYNC_DELAY = 1000;
 const RETRY_DELAY = 30000;
 
@@ -18,6 +19,8 @@ const listeners = new Set();
 let user = readJSON(USER_KEY); // { id, email, name }；離線時登入憑證可能過期，仍要能看自己的資料
 let { data, pending } = load(user);
 let status = "idle"; // idle | syncing | offline | auth（要重新登入） | error
+// 從 Google 登入回來，網址會帶 code，要等它換成登入狀態
+let signingIn = Boolean(supabase) && new URLSearchParams(window.location.search).has("code");
 let account = makeAccount();
 
 // ---------- 本機儲存 ----------
@@ -67,7 +70,14 @@ function load(u) {
 }
 
 function makeAccount() {
-    return { user, status, waiting: countPending(pending) };
+    return { user, status, waiting: countPending(pending), loading: loadingReason() };
+}
+
+/** 還不知道有沒有旅程時的原因：signin | first；其他情況為 null */
+function loadingReason() {
+    if (signingIn) return "signin";
+    const waiting = status === "idle" || status === "syncing";
+    return user && remote && waiting && localStorage.getItem(SYNCED_KEY) !== user.id ? "first" : null;
 }
 
 function emit() {
@@ -158,6 +168,7 @@ async function runSync() {
                 },
                 set: (next) => { if (user?.id === uid) apply(next); },
             });
+            if (user?.id === uid) localStorage.setItem(SYNCED_KEY, uid);
         }
     } catch (err) {
         console.error("同步失敗", err);
@@ -235,6 +246,7 @@ export async function signOut() {
     }
     localStorage.removeItem(storageKey(user));
     localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(SYNCED_KEY);
     user = null;
     status = "idle";
     ({ data, pending } = load(null));
@@ -249,10 +261,27 @@ if (supabase) {
         showToast("登入沒有完成，請再試一次");
         window.history.replaceState(null, "", window.location.pathname);
     }
+    // 萬一登入一直沒有回應，不要卡在載入畫面
+    if (signingIn) {
+        setTimeout(() => {
+            signingIn = false;
+            emit();
+        }, 15000);
+    }
     supabase.auth.onAuthStateChange((event, session) => {
         // 在這個 callback 裡直接呼叫 supabase 會卡死，所以延後執行
-        if (session && event !== "TOKEN_REFRESHED") setTimeout(() => enter(session.user), 0);
-        else if (user) scheduleSync(0);
+        if (session && event !== "TOKEN_REFRESHED") {
+            setTimeout(() => {
+                signingIn = false;
+                enter(session.user);
+            }, 0);
+            return;
+        }
+        if (signingIn) {
+            signingIn = false;
+            emit();
+        }
+        if (user) scheduleSync(0);
     });
 }
 
