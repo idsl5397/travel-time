@@ -3,6 +3,7 @@ import { ArrowRight, Check, Plus, X } from "lucide-react";
 import ExpenseForm from "../components/ExpenseForm.jsx";
 import Cat from "../components/Cat.jsx";
 import { ExpenseIcon } from "../components/Icons.jsx";
+import { localCurrency } from "../lib/currency.js";
 import { formatDay, toISODate } from "../lib/date.js";
 import { HOME, REPAY, formatMoney, settle, summarize, toHome, withPeople } from "../lib/money.js";
 import { removeExpense, saveExpense, useAccount } from "../lib/store.js";
@@ -31,14 +32,17 @@ export default function MoneyTab({ trip, data }) {
     const newest = [...rows].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
     const days = [...new Set(rows.map((e) => e.date))].sort().reverse();
 
-    const add = () => {
+    const add = async () => {
         const today = toISODate();
+        // 判斷不出當地幣別（例如沒填目的地）時，沿用上一筆
+        const local = await localCurrency(trip);
         const last = newest.find((e) => e.category !== REPAY);
         setEditing({
             tripId: trip.id, payer: me, split: members.length ? members.map((m) => m.userId) : [me],
-            currency: last?.currency ?? HOME, date: today > trip.endDate ? trip.endDate : today,
+            local, currency: local ?? last?.currency ?? HOME, date: today > trip.endDate ? trip.endDate : today,
         });
     };
+    const edit = async (e) => setEditing({ ...e, local: await localCurrency(trip) });
     const repay = ({ from, to, amount }) => {
         const id = saveExpense({
             tripId: trip.id, title: REPAY, category: REPAY, amount, currency: HOME, payer: from, split: [to], date: toISODate(),
@@ -67,7 +71,7 @@ export default function MoneyTab({ trip, data }) {
             )}
 
             {missing.length > 0 && (
-                <button type="button" className="notice missing" onClick={() => setEditing(withPeople(missing[0], owner))}>
+                <button type="button" className="notice missing" onClick={() => edit(withPeople(missing[0], owner))}>
                     有 {missing.length} 筆外幣還沒填匯率，沒有算進來。點這裡補上
                 </button>
             )}
@@ -103,7 +107,7 @@ export default function MoneyTab({ trip, data }) {
                                 </li>
                             ) : (
                                 <li key={e.id}>
-                                    <button type="button" onClick={() => setEditing(e)}>
+                                    <button type="button" onClick={() => edit(e)}>
                                         <ExpenseIcon name={e.category} badge />
                                         <span className="what">
                                             <b>{e.title}</b>

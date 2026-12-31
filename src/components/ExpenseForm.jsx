@@ -6,12 +6,16 @@ import { CURRENCIES, EXPENSE_CATEGORIES, HOME, formatMoney, parseAmount, shareOu
 import { removeExpense, saveExpense } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
-/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增 */
-export default function ExpenseForm({ trip, expense, people, onClose }) {
+/** people：可以選的人 [{ id, name }]；expense 有 id 是編輯，沒有是新增；expense.local 是當地幣別，只用來排選單 */
+export default function ExpenseForm({ trip, expense: { local, ...expense }, people, onClose }) {
     const [form, setForm] = useState(() => ({ title: "", category: "餐飲", ...expense, amount: String(expense.amount ?? "") }));
     const [rateText, setRateText] = useState(null); // null：沒動過，沿用旅程的匯率
     const [error, setError] = useState("");
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+    const common = [...new Set([local ?? HOME, HOME])];
+    const others = Object.keys(CURRENCIES).filter((c) => !common.includes(c));
+    const option = (code) => <option key={code} value={code}>{CURRENCIES[code]} {code}</option>;
 
     const foreign = form.currency !== HOME;
     const rate = rateText ?? String(trip.rates?.[form.currency] ?? "");
@@ -50,7 +54,8 @@ export default function ExpenseForm({ trip, expense, people, onClose }) {
                     <label className="field">
                         <span>幣別</span>
                         <select value={form.currency} onChange={(e) => { set({ currency: e.target.value }); setRateText(null); }}>
-                            {Object.entries(CURRENCIES).map(([code, name]) => <option key={code} value={code}>{name} {code}</option>)}
+                            <optgroup label="常用">{common.map(option)}</optgroup>
+                            <optgroup label="其他幣別">{others.map(option)}</optgroup>
                         </select>
                     </label>
                 </div>

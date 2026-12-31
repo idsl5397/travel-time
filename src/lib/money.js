@@ -5,7 +5,9 @@ export const EXPENSE_CATEGORIES = ["餐飲", "交通", "住宿", "門票", "購�
 export const CURRENCIES = {
     TWD: "台幣", JPY: "日圓", KRW: "韓元", CNY: "人民幣", HKD: "港幣", MOP: "澳門幣", THB: "泰銖", VND: "越南盾",
     SGD: "新加坡幣", MYR: "馬來幣", PHP: "菲律賓披索", IDR: "印尼盾", USD: "美元", EUR: "歐元", GBP: "英鎊",
-    CHF: "瑞士法郎", AUD: "澳幣", NZD: "紐幣", CAD: "加幣",
+    CHF: "瑞士法郎", AUD: "澳幣", NZD: "紐幣", CAD: "加幣", KHR: "柬埔寨瑞爾", LAK: "寮國基普", INR: "印度盧比",
+    AED: "阿聯迪拉姆", TRY: "土耳其里拉", CZK: "捷克克朗", HUF: "匈牙利福林", PLN: "波蘭茲羅提", DKK: "丹麥克朗", SEK: "瑞典克朗",
+    NOK: "挪威克朗", ISK: "冰島克朗",
 };
 const MAX_EXACT = 14; // 超過這個人數改用近似算法
 
