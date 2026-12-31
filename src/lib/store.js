@@ -1,13 +1,26 @@
-// 目前存在 localStorage；第 2 階段接 Supabase 時只需要換掉這個檔案
+// 資料一律先存在本機（離線也能用），登入後再與 Supabase 同步
 import { useSyncExternalStore } from "react";
 import {
-    TABLES, emptyData, mergeItems, migrateLegacy, moveStop, newId, placeStop,
+    TABLES, emptyData, journalId, mergeItems, migrateLegacy, moveStop, newId, placeStop,
 } from "./model.js";
+import { createRemote } from "./remote.js";
+import { supabase } from "./supabase.js";
+import { countPending, emptyPending, syncOnce, trackChanges } from "./sync.js";
 import { showToast } from "./toast.js";
 
 const KEY = "travel_time_v1";
+const USER_KEY = "travel_time_user";
+const SYNC_DELAY = 1000;
+const RETRY_DELAY = 30000;
+
+const remote = supabase && createRemote(supabase);
 const listeners = new Set();
-let data = load();
+let user = readJSON(USER_KEY); // { id, email, name }；離線時登入憑證可能過期，仍要能看自己的資料
+let { data, pending } = load(user);
+let status = "idle"; // idle | syncing | offline | auth（要重新登入） | error
+let account = makeAccount();
+
+// ---------- 本機儲存 ----------
 
 function readJSON(key) {
     try {
@@ -18,39 +31,68 @@ function readJSON(key) {
     }
 }
 
-function load() {
-    const saved = readJSON(KEY);
-    if (saved?.version === 1) return { ...emptyData(), ...saved };
-    // 舊的 key 只讀不刪，當作備份
+function write(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (err) {
+        console.error("儲存失敗", err);
+        showToast("無法儲存，瀏覽器空間可能已滿或處於私密模式");
+        return false;
+    }
+}
+
+// 每個帳號各存一份，沒登入時用原本的 key
+function storageKey(u) {
+    return u ? `${KEY}:${u.id}` : KEY;
+}
+
+function load(u) {
+    const saved = readJSON(storageKey(u));
+    if (saved?.version === 1) {
+        const { pending: p, ...rest } = saved;
+        const d = { ...emptyData(), ...rest };
+        d.journals = d.journals.map((j) => ({ ...j, id: journalId(j.tripId, j.date) }));
+        return { data: d, pending: { ...emptyPending(), ...p } };
+    }
+    if (u) return { data: emptyData(), pending: emptyPending() };
+    // 舊版的 key 只讀不刪，當作備份
     const migrated = migrateLegacy({
         markers: readJSON("travel_markers"),
         items: readJSON("packing_items"),
         notes: readJSON("travel_notes"),
     });
-    if (migrated.trips.length) persist(migrated);
-    return migrated;
+    if (migrated.trips.length) write(KEY, migrated);
+    return { data: migrated, pending: emptyPending() };
 }
 
-function persist(next) {
-    try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-    } catch (err) {
-        console.error("儲存失敗", err);
-        showToast("無法儲存，瀏覽器空間可能已滿或處於私密模式");
-    }
+function makeAccount() {
+    return { user, status, waiting: countPending(pending) };
+}
+
+function emit() {
+    account = makeAccount();
+    listeners.forEach((fn) => fn());
+}
+
+function apply(next) {
+    ({ data, pending } = next);
+    const saved = write(storageKey(user), { ...data, pending });
+    emit();
+    return saved;
 }
 
 function commit(next) {
-    data = next;
-    persist(next);
-    listeners.forEach((fn) => fn());
+    apply({ data: next, pending: user ? trackChanges(data, next, pending) : pending });
+    scheduleSync(SYNC_DELAY);
 }
 
 // 同一瀏覽器開兩個分頁時保持一致，避免互相覆蓋
 window.addEventListener("storage", (e) => {
-    if (e.key !== KEY) return;
-    data = load();
-    listeners.forEach((fn) => fn());
+    if (e.key === USER_KEY) window.location.reload();
+    if (e.key !== storageKey(user)) return;
+    ({ data, pending } = load(user));
+    emit();
 });
 
 function subscribe(fn) {
@@ -59,6 +101,141 @@ function subscribe(fn) {
 }
 
 export const useData = () => useSyncExternalStore(subscribe, () => data);
+export const useAccount = () => useSyncExternalStore(subscribe, () => account);
+export const canSignIn = Boolean(supabase);
+
+// ---------- 同步 ----------
+
+let timer;
+let running = false;
+let again = false;
+
+function scheduleSync(delay) {
+    if (!user || !remote) return;
+    clearTimeout(timer);
+    timer = setTimeout(syncNow, delay);
+}
+
+export async function syncNow() {
+    if (!user || !remote) return;
+    if (running) {
+        again = true;
+        return;
+    }
+    clearTimeout(timer);
+    running = true;
+    const uid = user.id;
+    status = "syncing";
+    emit();
+    let result = "idle";
+    try {
+        const { data: auth } = await supabase.auth.getSession();
+        if (auth.session?.user.id !== uid) {
+            result = navigator.onLine ? "auth" : "offline";
+        } else {
+            await syncOnce(remote, {
+                get: () => {
+                    if (user?.id !== uid) throw new Error("帳號已切換");
+                    return { data, pending };
+                },
+                set: (next) => { if (user?.id === uid) apply(next); },
+            });
+        }
+    } catch (err) {
+        console.error("同步失敗", err);
+        // 資料庫回報的錯誤會有代碼，沒有代碼的是連不上
+        result = err.code ? "error" : "offline";
+    }
+    running = false;
+    status = result;
+    emit();
+    if (again) {
+        again = false;
+        scheduleSync(0);
+    } else if (result === "offline" || result === "error") {
+        scheduleSync(RETRY_DELAY);
+    }
+}
+
+window.addEventListener("online", () => scheduleSync(0));
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") scheduleSync(0);
+});
+
+// ---------- 登入 ----------
+
+function enter(authUser) {
+    const next = {
+        id: authUser.id,
+        email: authUser.email ?? "",
+        name: authUser.user_metadata?.full_name ?? authUser.email ?? "",
+    };
+    if (user?.id !== next.id) {
+        const local = user ? null : data;
+        if (!write(USER_KEY, next)) return;
+        user = next;
+        ({ data, pending } = load(user));
+        if (local?.trips.length) adopt(local);
+    }
+    emit();
+    scheduleSync(0);
+}
+
+/** 把登入前在這台裝置建立的旅程併進帳號，並留一份備份 */
+function adopt(local) {
+    const next = { ...data };
+    for (const t of TABLES) {
+        const ids = new Set(data[t].map((r) => r.id));
+        next[t] = [...data[t], ...local[t].filter((r) => !ids.has(r.id))];
+    }
+    if (!apply({ data: next, pending: trackChanges(data, next, pending) })) return;
+    if (write(`travel_time_backup_${Date.now()}`, local)) write(KEY, emptyData());
+    showToast(`已把這台裝置的 ${local.trips.length} 趟旅程加入你的帳號`);
+}
+
+export async function signIn() {
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/` },
+    });
+    if (error) showToast("無法開啟 Google 登入，請稍後再試");
+}
+
+export async function signOut() {
+    await syncNow();
+    if (countPending(pending)) {
+        showToast("還有變更沒上傳，連上網路同步後再登出");
+        return false;
+    }
+    const { error } = await supabase.auth.signOut({ scope: "local" });
+    if (error) {
+        showToast("登出失敗，請確認網路後再試");
+        return false;
+    }
+    localStorage.removeItem(storageKey(user));
+    localStorage.removeItem(USER_KEY);
+    user = null;
+    status = "idle";
+    ({ data, pending } = load(null));
+    emit();
+    return true;
+}
+
+if (supabase) {
+    const failed = new URLSearchParams(window.location.search).get("error_description");
+    if (failed) {
+        console.error("登入失敗", failed);
+        showToast("登入沒有完成，請再試一次");
+        window.history.replaceState(null, "", window.location.pathname);
+    }
+    supabase.auth.onAuthStateChange((event, session) => {
+        // 在這個 callback 裡直接呼叫 supabase 會卡死，所以延後執行
+        if (session && event !== "TOKEN_REFRESHED") setTimeout(() => enter(session.user), 0);
+        else if (user) scheduleSync(0);
+    });
+}
+
+// ---------- 修改資料 ----------
 
 /** 刪除符合條件的資料，回傳復原函式（只補回被刪的，不影響之後的修改） */
 function removeWhere(match) {
@@ -112,7 +289,7 @@ export function saveJournal(tripId, date, text) {
         ...data,
         journals: old
             ? data.journals.map((j) => (j === old ? { ...j, text } : j))
-            : [...data.journals, { id: newId(), tripId, date, text }],
+            : [...data.journals, { id: journalId(tripId, date), tripId, date, text }],
     });
 }
 

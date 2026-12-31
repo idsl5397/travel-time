@@ -1,4 +1,4 @@
-// 純資料邏輯：不碰 localStorage 也不碰 React，之後換成 Supabase 時可以直接沿用
+// 純資料邏輯：不碰 localStorage、React 和網路
 import { diffDays, eachDay, toISODate } from "./date.js";
 
 export const CATEGORIES = ["證件", "電子產品", "衣物", "盥洗用品", "藥品", "其他"];
@@ -16,6 +16,9 @@ export function newId() {
     const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
     return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-");
 }
+
+/** 每趟旅程每天只有一篇日記，所以 id 直接由兩者組成 */
+export const journalId = (tripId, date) => `${tripId}_${date}`;
 
 export function stopsOfDay(stops, tripId, date) {
     return stops
@@ -44,7 +47,7 @@ export function moveStop(stops, tripId, date, from, to) {
 
 function renumber(stops, day) {
     const ids = new Set(day.map((s) => s.id));
-    return [...stops.filter((s) => !ids.has(s.id)), ...day.map((s, i) => ({ ...s, sort: i }))];
+    return [...stops.filter((s) => !ids.has(s.id)), ...day.map((s, i) => (s.sort === i ? s : { ...s, sort: i }))];
 }
 
 /** 旅程的所有日期；旅程被縮短時，落在範圍外但有內容的日子仍要列出，避免資料看似消失 */
@@ -143,7 +146,7 @@ export function migrateLegacy({ markers, items, notes }, today = toISODate()) {
         const date = dateOf(x.timestamp, today);
         const same = data.journals.find((j) => j.date === date);
         if (same) same.text += `\n\n${x.text}`;
-        else data.journals.push({ id: newId(), tripId: trip.id, date, text: x.text });
+        else data.journals.push({ id: journalId(trip.id, date), tripId: trip.id, date, text: x.text });
     }
     return data;
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import Account from "../components/Account.jsx";
 import Cover from "../components/Cover.jsx";
 import TripForm from "../components/TripForm.jsx";
 import { formatRange } from "../lib/date.js";
@@ -16,9 +17,12 @@ export default function TripsPage({ data }) {
         <main className="page">
             <header className="home-head">
                 <h1>我的旅程</h1>
-                {trips.length > 0 && (
-                    <button type="button" className="btn primary" onClick={() => setAdding(true)}><Plus size={18} />新旅程</button>
-                )}
+                <div className="home-actions">
+                    <Account />
+                    {trips.length > 0 && (
+                        <button type="button" className="btn primary" onClick={() => setAdding(true)}><Plus size={18} />新旅程</button>
+                    )}
+                </div>
             </header>
 
             {trips.length === 0 && (

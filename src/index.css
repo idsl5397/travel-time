@@ -56,6 +56,11 @@ button { cursor: pointer; border: 0; background: none; }
 /* 旅程列表 */
 .home-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; min-height: 44px; }
 .home-head h1 { font-size: 1.75rem; line-height: 1.2; }
+.home-actions { display: flex; align-items: center; gap: 8px; }
+.avatar { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+.avatar.alert::after { content: ""; position: absolute; top: 0; right: 0; width: 13px; height: 13px; border: 2px solid var(--bg); border-radius: 50%; background: #c96a10; }
+.account { display: grid; gap: 16px; }
+.account b, .account .muted { display: block; overflow-wrap: anywhere; }
 .section-title { font-size: 1rem; margin: 28px 0 12px; }
 .cover { display: block; width: 100%; height: 100%; }
 .trip-list { display: grid; gap: 16px; }
