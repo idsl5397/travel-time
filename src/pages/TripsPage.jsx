@@ -5,20 +5,26 @@ import Cover from "../components/Cover.jsx";
 import Cat from "../components/Cat.jsx";
 import TripForm from "../components/TripForm.jsx";
 import TripHero from "../components/TripHero.jsx";
+import Welcome from "../components/Welcome.jsx";
 import { formatRange } from "../lib/date.js";
 import { tripStatus } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
+import { useAccount } from "../lib/store.js";
 
 export default function TripsPage({ data }) {
+    const { user } = useAccount();
     const [adding, setAdding] = useState(false);
     const trips = data.trips.map((t) => ({ ...t, status: tripStatus(t) }));
     const [current, ...later] = trips.filter((t) => t.status.kind !== "past").sort((a, b) => a.startDate.localeCompare(b.startDate));
     const past = trips.filter((t) => t.status.kind === "past").sort((a, b) => b.startDate.localeCompare(a.startDate));
 
+    const newcomer = !user && trips.length === 0;
+    const Title = newcomer ? "p" : "h1"; // 歡迎畫面有自己的大標題
+
     return (
         <main className="page home">
             <header className="home-head">
-                <h1><img src="/cats/logo.webp" alt="" width="44" height="44" />我的旅程</h1>
+                <Title className="home-title"><img src="/cats/logo.webp" alt="" width="44" height="44" />{newcomer ? "旅遊小工具" : "我的旅程"}</Title>
                 <div className="home-actions">
                     <Account />
                     {trips.length > 0 && (
@@ -27,7 +33,8 @@ export default function TripsPage({ data }) {
                 </div>
             </header>
 
-            {trips.length === 0 && (
+            {newcomer && <Welcome onStart={() => setAdding(true)} />}
+            {user && trips.length === 0 && (
                 <div className="empty">
                     <div className="empty-art"><Cover index={0} /><Cat size={124} pose="wave" /></div>
                     <h2>下一趟想去哪裡？</h2>

@@ -6,6 +6,7 @@ import ProfileForm from "./ProfileForm.jsx";
 import ThemeSwitch from "./ThemeSwitch.jsx";
 import Version from "./Version.jsx";
 import Sheet from "./Sheet.jsx";
+import { inAppBrowser } from "../lib/companions.js";
 import { canSignIn, signIn, signOut, syncNow, useAccount } from "../lib/store.js";
 
 const STATUS = {
@@ -71,8 +72,9 @@ export default function Account() {
                         ) : (
                             <>
                                 <p>登入後，旅程會存到雲端，換手機或用電腦打開都看得到。這台裝置上現有的旅程會一起加入帳號。</p>
-                                <button type="button" className="btn primary" onClick={signIn}>用 Google 登入</button>
-                                <PasskeyHint />
+                                {inAppBrowser()
+                                    ? <p className="notice">Google 不允許在這個 App 裡登入。請從選單選「用瀏覽器開啟」。</p>
+                                    : <><button type="button" className="btn primary" onClick={signIn}>用 Google 登入</button><PasskeyHint /></>}
                             </>
                         )}
                         <ThemeSwitch />
