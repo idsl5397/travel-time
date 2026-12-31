@@ -1,6 +1,6 @@
 // 發送推播通知。貼到 Supabase 的 Edge Functions，名稱要叫 notify，並關閉 JWT 驗證
-// GET：回傳通知公鑰（App 開啟通知時要用）；POST：把排隊中的通知送出去。兩個都不收任何參數，所以不用登入
-// 沒有用套件，也不用設定金鑰：第一次執行時自己產生，存在資料庫的 private.push_keys
+// GET：回傳通知公鑰（App 開啟通知時要用）；POST：把排隊中的通知和時間到了的提醒送出去。兩個都不收任何參數，所以不用登入
+// 只用一個套件（座標查時區），不用設定金鑰：第一次執行時自己產生，存在資料庫的 private.push_keys
 
 const SITE = "https://travel.piau.uk";
 const FUND = "00000000-0000-0000-0000-000000000001"; // 公費，和 src/lib/money.js 一致
@@ -82,10 +82,10 @@ async function encrypt(text, device) {
 }
 
 /** 回傳這個地址是不是已經失效 */
-async function send(device, message, keys) {
+async function send(device, message, keys, ttl = 86400) {
     const res = await fetch(device.endpoint, {
         method: "POST",
-        headers: { Authorization: await vapid(device.endpoint, keys), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" },
+        headers: { Authorization: await vapid(device.endpoint, keys), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: "high" },
         body: await encrypt(JSON.stringify(message), device),
         redirect: "manual",
     });
@@ -148,14 +148,87 @@ export function plan(jobs) {
     });
 }
 
+// ---------- 提醒：出發前一晚的行李、旅行中每天早上的第一站 ----------
+
+const HOME = "Asia/Taipei"; // 舊版 App 沒有回報時區時用這個
+const EVENING = ["20:00", "23:00"];
+const MORNING = ["08:00", "11:00"]; // 超過結束時間就不補發
+const EARLIEST = "05:00";
+const REMINDER_TTL = 3 * 3600; // 手機關機太久就不用再收到
+
+/** 某個時區現在的日期和時間 */
+function clock(zone, now) {
+    const read = (timeZone) => new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short", timeStyle: "medium", hourCycle: "h23" }).format(now);
+    let text;
+    try { text = read(zone || HOME); } catch { text = read(HOME); }
+    const [date, time] = text.split(", ");
+    return { date, time: time.slice(0, 5) };
+}
+
+const nextDay = (date) => new Date(Date.parse(`${date}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+const within = (time, [from, to]) => time >= from && time < to;
+
+/** 第一站比較早時，提前到一小時前提醒 */
+function morningStart(time) {
+    if (!/^\d\d:\d\d$/.test(time)) return MORNING[0];
+    const minutes = Math.max(0, Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) - 60);
+    const before = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+    return before < EARLIEST ? EARLIEST : before < MORNING[0] ? before : MORNING[0];
+}
+
+/** 現在該發的提醒。前一晚看手機的時區；早上看第一站當地的時區，飛到國外還沒打開 App 也不會錯 */
+export function reminders(rows, zoneAt, now = Date.now()) {
+    return rows.flatMap(({ trip, device, mine, shared, stops }) => {
+        const list = [];
+        const add = (kind, date, tab, body) => list.push({
+            device, ttl: REMINDER_TTL, claim: { endpoint: device.endpoint, trip: trip.id, kind, date },
+            message: { title: trip.title, body, url: `/#/trip/${trip.id}/${tab}` },
+        });
+        const home = clock(device.zone, now);
+        if (mine + shared > 0 && nextDay(home.date) === trip.start && within(home.time, EVENING)) {
+            const own = mine ? `還有 ${mine} 樣行李沒收` : "";
+            const both = shared ? `${mine ? "，" : ""}共用的還有 ${shared} 樣沒收` : "";
+            add("pack", trip.start, "pack", `明天出發！${own}${both}`);
+        }
+        for (const stop of stops) {
+            const at = stop.lat != null && stop.lng != null ? stop : trip;
+            let zone = device.zone;
+            try { if (at.lat != null && at.lng != null) zone = zoneAt(at.lat, at.lng); } catch { /* 座標有問題就用手機的時區 */ }
+            const local = clock(zone, now);
+            if (local.date === stop.date && within(local.time, [morningStart(stop.time), MORNING[1]])) {
+                add("first", stop.date, "plan", `今天第一站：${stop.time ? `${stop.time} ` : ""}${stop.title}`);
+            }
+        }
+        return list;
+    });
+}
+
+const claimKey = (c) => [c.endpoint, c.trip, c.kind, c.date].join(" ");
+
+/** 先在資料庫登記再發，同時被叫很多次也不會重複。出錯時不能影響記帳通知 */
+async function dueReminders() {
+    try {
+        const rows = await rpc("push_reminders");
+        if (!rows.length) return [];
+        const { default: zoneAt } = await import("npm:@photostructure/tz-lookup@11.8.0");
+        const due = reminders(rows, zoneAt);
+        if (!due.length) return [];
+        const claimed = new Set((await rpc("claim_reminders", { p_rows: due.map((x) => x.claim) })).map(claimKey));
+        return due.filter((x) => claimed.has(claimKey(x.claim)));
+    } catch (err) {
+        console.error("提醒失敗", err);
+        return [];
+    }
+}
+
 Deno.serve(async (req) => {
     const headers = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" };
     try {
         const keys = await getKeys();
         if (req.method === "GET") return new Response(JSON.stringify({ key: keys.public }), { headers });
         if (req.method !== "POST") return new Response("{}", { status: 405, headers });
-        const list = plan(await rpc("take_push_jobs"));
-        const results = await Promise.allSettled(list.map(({ device, message }) => send(device, message, keys)));
+        const list = [...plan(await rpc("take_push_jobs")), ...await dueReminders()];
+        const results = await Promise.allSettled(list.map(({ device, message, ttl }) => send(device, message, keys, ttl)));
         results.forEach((r) => { if (r.status === "rejected") console.error("推播失敗", r.reason); });
         const gone = list.filter((_, i) => results[i].value).map((x) => x.device.endpoint);
         if (gone.length) await rpc("drop_push", { p_endpoints: [...new Set(gone)] });

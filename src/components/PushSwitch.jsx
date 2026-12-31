@@ -15,7 +15,7 @@ export default function PushSwitch({ userId }) {
         <div className="setting-group">
             <Toggle label="通知" on={on} disabled={busy || Boolean(problem)} onChange={(next) => (next ? enablePush(userId) : disablePush())}
                 icons={[<BellOff key="off" size={20} />, <Bell key="on" size={20} />]} />
-            <p className="hint">{PROBLEMS[problem] ?? "有人記了和你有關的帳，或有人加入旅程時通知你。只影響這台裝置。"}</p>
+            <p className="hint">{PROBLEMS[problem] ?? "有人記了和你有關的帳、有人加入旅程時通知你；出發前一晚提醒沒收的行李，旅行中每天早上告訴你第一站。只影響這台裝置。"}</p>
         </div>
     );
 }

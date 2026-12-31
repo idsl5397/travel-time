@@ -35,7 +35,7 @@ async function subscribe() {
         });
     }
     const { endpoint, keys } = sub.toJSON();
-    const { error } = await supabase.rpc("save_push", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
+    const { error } = await supabase.rpc("save_push", { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     if (error) throw new Error(error.message);
 }
 

@@ -5,7 +5,7 @@
 ## 接下來
 
 1. **確認推播在真的手機上收得到**（還沒測）：甲開通知並關掉 App，乙在共同旅程記一筆、分攤的人包含甲。iPhone 要 16.4 以上，並從主畫面打開。沒收到就看 Supabase → Edge Functions → notify → Logs
-2. **推播第二階段**（還沒開始）：出發前一晚提醒還有幾樣行李沒收；旅行中每天早上告訴你第一站。要用排程，並考慮每個人的時區
+2. **推播第二階段上線**（程式寫好了，在 `push-reminders` 分支，還沒上線）：先跑 `20261231070000_push_reminders.sql`，再重新部署 `notify`，最後合併。上線後在真的手機上確認前一晚和早上的提醒
 3. 還沒決定要不要做：旅程照片（要 Supabase Storage）、深色的 iPhone 開場圖
 
 ## 還沒在真的手機上確認
@@ -22,6 +22,7 @@
 - 旅伴用舊版 App 時，看不懂退款、公費和各自金額，數字會不同，要請大家更新
 - 同步時沿用本機的清單順序，打勾才不會跳動
 - 推播：資料庫把事件排進 `private.push_jobs`，再敲 `notify` 小程式來取。金鑰由小程式自己產生，存在 `private.push_keys`
+- 提醒：`pg_cron` 每 15 分鐘敲一次 `notify`。前一晚（20:00 起）看手機時區；早上（08:00 起，第一站較早就提前一小時）看第一站當地的時區，因為飛到國外還沒打開 App 時，手機回報的還是舊時區。發過的記在 `private.push_sent`
 - 新的插圖用 codex-imagegen 畫，配合現有貓咪畫風，不用程式畫
 
 ## 上線流程
@@ -31,7 +32,7 @@
 3. 改了 `supabase/functions/notify/index.ts` 要到 Supabase 後台重新貼上部署，推 GitHub 不會更新它
 4. 合併到 `master` 後 Vercel 自動部署，設定頁最下面的版本會變成新的 commit
 
-目前 7 份 SQL 都跑過了。Supabase 會擋掉沒有 `where` 的 `delete`，寫函式時要注意。
+前 7 份 SQL 都跑過了，第 8 份（`push_reminders`）還沒。Supabase 會擋掉沒有 `where` 的 `delete`，寫函式時要注意。
 
 ## 換電腦
 
