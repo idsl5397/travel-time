@@ -205,6 +205,15 @@ button { cursor: pointer; border: 0; background: none; }
 .map.placeholder { display: grid; place-items: center; color: var(--muted); }
 .map-foot { padding: 12px 16px; background: var(--surface); }
 .map-foot > * { max-width: 648px; margin: 0 auto; }
+.route-bar .segments { margin-bottom: 8px; background: var(--primary-soft); box-shadow: none; }
+.route-bar .segments button { flex: 1 1 auto; min-height: 40px; padding: 0 6px; white-space: nowrap; }
+.route-bar + * { margin-top: 8px; }
+.leg-strip { display: flex; gap: 8px; margin: 0 -16px 6px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.leg-strip a { display: grid; gap: 2px; min-height: 52px; padding: 7px 14px; border-radius: 16px; background: #eff6f8; white-space: nowrap; font-size: 0.9375rem; }
+.leg-strip span { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 0.875rem; }
+.leg-strip i { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 99px; background: var(--primary); color: #fff; font-style: normal; font-size: 0.75rem; font-weight: 700; }
+.leg-strip svg { margin-left: auto; }
+.leg-strip .none, .leg-strip .error { background: #fbf0dc; color: var(--ink); }
 .map-fallback { width: 100%; max-width: 680px; margin: 0 auto; padding: 20px 16px calc(var(--tabs-h) + 20px); }
 .notice { padding: 12px 14px; border-radius: 12px; background: #fbf0dc; margin-bottom: 16px; }
 .place-list { display: grid; gap: 8px; padding-bottom: 24px; }
