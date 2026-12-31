@@ -6,6 +6,7 @@ const OPTIONS = {
     fullscreenControl: false, streetViewControl: false, mapTypeControl: false,
     clickableIcons: false, gestureHandling: "greedy",
 };
+const DARK_OPTIONS = { ...OPTIONS, colorScheme: "DARK" };
 // 白邊墊在藍線下面，在道路和綠地上都看得清楚
 const EDGE = { strokeColor: "#fff", strokeOpacity: 0.95, strokeWeight: 9, zIndex: 1, clickable: false };
 const LINE = { strokeColor: "#0060b0", strokeOpacity: 1, strokeWeight: 5, zIndex: 2, clickable: false };
@@ -15,22 +16,28 @@ const DASHED = {
     icons: [{ icon: { path: "M 0,-1 0,1", strokeColor: "#0060b0", strokeOpacity: 0.85, scale: 4 }, offset: "0", repeat: "16px" }],
 };
 
+const DARK_LINE = new Map([
+    [EDGE, { strokeColor: "#0f1c2b" }],
+    [LINE, { strokeColor: "#6db8ff" }],
+    [DASHED, { icons: [{ ...DASHED.icons[0], icon: { ...DASHED.icons[0].icon, strokeColor: "#6db8ff" } }] }],
+]);
+
 /** 自己管理線條：套件的 Polyline 移除時會漏掉，切換交通方式後舊路線會一直疊著 */
-function RouteLine({ map, leg }) {
+function RouteLine({ map, leg, dark }) {
     const { status, path } = leg;
     const { lat: fromLat, lng: fromLng } = leg.from;
     const { lat: toLat, lng: toLng } = leg.to;
     useEffect(() => {
         const straight = [{ lat: fromLat, lng: fromLng }, { lat: toLat, lng: toLng }];
         const lines = (status === "ok" ? [EDGE, LINE] : [DASHED])
-            .map((style) => new window.google.maps.Polyline({ ...style, path: status === "ok" ? path : straight, map }));
+            .map((style) => new window.google.maps.Polyline({ ...style, ...(dark && DARK_LINE.get(style)), path: status === "ok" ? path : straight, map }));
         return () => lines.forEach((line) => line.setMap(null));
-    }, [map, status, path, fromLat, fromLng, toLat, toLng]);
+    }, [map, dark, status, path, fromLat, fromLng, toLat, toLng]);
     return null;
 }
 
-/** 需在 Google Maps 載入完成後才 render */
-export default function TripMap({ trip, stops, legs, onPick, onSelect }) {
+/** 需在 Google Maps 載入完成後才 render。深淺色只能在建立地圖時決定，換主題時要用 key 重建 */
+export default function TripMap({ trip, stops, legs, onPick, onSelect, dark }) {
     const [map, setMap] = useState(null);
     const { destLat, destLng, destZoom } = trip;
     const home = useMemo(
@@ -62,9 +69,9 @@ export default function TripMap({ trip, stops, legs, onPick, onSelect }) {
     }, [map, signature, home]);
 
     return (
-        <GoogleMap mapContainerClassName="map" center={home.center} zoom={home.zoom} options={OPTIONS} onLoad={setMap}
+        <GoogleMap mapContainerClassName="map" center={home.center} zoom={home.zoom} options={dark ? DARK_OPTIONS : OPTIONS} onLoad={setMap}
             onClick={(e) => onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() })}>
-            {map && legs.map((l) => <RouteLine key={l.key + l.to.id} map={map} leg={l} />)}
+            {map && legs.map((l) => <RouteLine key={l.key + l.to.id} map={map} leg={l} dark={dark} />)}
             {stops.map((s) => (
                 <MarkerF key={s.id} position={{ lat: s.lat, lng: s.lng }} title={s.title}
                     label={{ text: String(s.number), color: "#fff", fontWeight: "700" }} onClick={() => onSelect(s)} />

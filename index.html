@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="theme-color" content="#dff1f6" />
+    <script>
+      // 和 src/lib/theme.js 一樣的判斷；要在畫面出現前決定，才不會先閃一下白色
+      (function () {
+        var dark = matchMedia("(prefers-color-scheme: dark)").matches;
+        try { dark = { dark: true, light: false }[JSON.parse(localStorage.getItem("travel_time_theme")).state.choice] ?? dark; } catch (e) { /* 沒選過或讀不到就跟著裝置 */ }
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        if (dark) document.querySelector('meta[name="theme-color"]').content = "#0f1c2b";
+      })();
+    </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>旅遊小工具</title>
@@ -31,6 +40,9 @@
       .splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; color: #17324a; font-family: Huninn, system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
       #intro { z-index: 200; background: #dff1f6; transition: opacity 0.3s; }
       #intro.leaving { opacity: 0; pointer-events: none; }
+      [data-theme="dark"], [data-theme="dark"] #intro { background: #0f1c2b; }
+      [data-theme="dark"] .splash { color: #e9f1f7; }
+      [data-theme="dark"] .splash a { color: #8cc6ff; }
       .splash img { display: block; }
       .splash p { height: 24px; margin: 16px 0 0; line-height: 24px; }
       .splash a { position: absolute; top: calc(50% + 130px); left: 50%; translate: -50%; padding: 12px 20px; color: #0060b0; visibility: hidden; animation: splash-help 0s 10s forwards; white-space: nowrap; }

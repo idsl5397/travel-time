@@ -6,6 +6,7 @@ import TripMap from "../components/TripMap.jsx";
 import { directionsUrl } from "../lib/maps.js";
 import { quotaText } from "../lib/quota.js";
 import { stopsOfDay } from "../lib/model.js";
+import { useTheme } from "../lib/theme.js";
 import { useDayRoute } from "../lib/useDayRoute.js";
 
 const MESSAGES = {
@@ -14,6 +15,7 @@ const MESSAGES = {
 };
 
 export default function MapTab({ trip, data, date, allDates }) {
+    const theme = useTheme();
     const [editing, setEditing] = useState(null);
     const [selectedId, setSelectedId] = useState(null);
     // 編號與行程頁一致
@@ -27,7 +29,7 @@ export default function MapTab({ trip, data, date, allDates }) {
     return (
         <>
             {maps === "ready" && (
-                <TripMap trip={trip} stops={located} legs={legs} onSelect={(s) => setSelectedId(s.id)}
+                <TripMap key={theme} dark={theme === "dark"} trip={trip} stops={located} legs={legs} onSelect={(s) => setSelectedId(s.id)}
                     onPick={(at) => setEditing({ tripId: trip.id, date, ...at })} />
             )}
             {(maps === "loading" || maps === "idle") && <div className="map placeholder">正在載入地圖…</div>}

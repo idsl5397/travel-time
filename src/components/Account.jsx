@@ -3,6 +3,7 @@ import { LogOut, Pencil, RefreshCw } from "lucide-react";
 import Avatar from "./Avatar.jsx";
 import PasskeyHint from "./PasskeyHint.jsx";
 import ProfileForm from "./ProfileForm.jsx";
+import ThemeSwitch from "./ThemeSwitch.jsx";
 import Version from "./Version.jsx";
 import Sheet from "./Sheet.jsx";
 import { canSignIn, signIn, signOut, syncNow, useAccount } from "../lib/store.js";
@@ -50,7 +51,7 @@ export default function Account() {
                 </Sheet>
             )}
             {open && !(user && editing) && (
-                <Sheet key="settings" title={user ? "設定" : "登入"} onClose={close}>
+                <Sheet key="settings" title={user ? "設定" : "登入與設定"} onClose={close}>
                     <div className="account">
                         {user ? (
                             <>
@@ -74,6 +75,7 @@ export default function Account() {
                                 <PasskeyHint />
                             </>
                         )}
+                        <ThemeSwitch />
                         <Version />
                     </div>
                 </Sheet>
