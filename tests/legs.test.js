@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { departureTime, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, timeProblem } from "../src/lib/legs.js";
+import { departureTime, directionsUrl, distance, formatDistance, formatDuration, legKey, legUrl, legsOf, suggestMode, timeProblem } from "../src/lib/legs.js";
 import { zonedTime } from "../src/lib/date.js";
 
 const at = (lat, lng, more) => ({ lat, lng, ...more });
@@ -42,6 +42,18 @@ test("連結帶起點、終點和方式；只有大眾運輸和時間有關", ()
     assert.deepEqual(["origin", "destination", "travelmode"].map((k) => url.searchParams.get(k)), ["25,121", "25.0339,121.5645", "transit"]);
     assert.equal(legKey(leg, "walk", "a"), legKey(leg, "walk", "b"));
     assert.notEqual(legKey(leg, "transit", "a"), legKey(leg, "transit", "b"));
+});
+
+test("有選到地點就帶地點 ID，Google 地圖才會顯示店名；否則用座標或名稱", () => {
+    const params = (url) => Object.fromEntries(new URL(url).searchParams);
+    const shop = { ...tower101, location: "台北 101 & 觀景台", placeId: "ChIJ_x" };
+    assert.deepEqual(params(directionsUrl(shop)), { api: "1", destination: "台北 101 & 觀景台", destination_place_id: "ChIJ_x" });
+    assert.deepEqual(params(directionsUrl({ ...shop, placeId: null })), { api: "1", destination: "25.0339,121.5645" });
+    assert.deepEqual(params(directionsUrl({ lat: null, lng: null, location: "饒河夜市" })), { api: "1", destination: "饒河夜市" });
+    assert.equal(directionsUrl({ lat: null, lng: null, location: "" }), null);
+    assert.deepEqual(params(legUrl({ from: shop, to: taipei }, "walk")), {
+        api: "1", origin: "台北 101 & 觀景台", origin_place_id: "ChIJ_x", destination: "25.0478,121.517", travelmode: "walking",
+    });
 });
 
 test("兩站之間時間排不下會提醒，資料不足就不判斷", () => {

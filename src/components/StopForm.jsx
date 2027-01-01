@@ -14,7 +14,7 @@ export default function StopForm({ trip, stop, dates, onClose }) {
     // 從地圖點選的和一般新增各留一份草稿
     const { value: form, setValue: setForm, restored, finish, reset } = useDraft(
         stop.id ? `stop:${stop.id}` : `stop:${"lat" in stop ? "map" : "new"}:${stop.tripId}`,
-        { title: "", location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", ...stop },
+        { title: "", location: "", lat: null, lng: null, placeId: null, startTime: "", endTime: "", note: "", ...stop },
         stop.id ? stop : null,
         (draft) => (stop.id ? draft : { ...draft, ...stop }), // 日期用現在看的這天，位置用這次在地圖上點的
     );
@@ -49,13 +49,13 @@ export default function StopForm({ trip, stop, dates, onClose }) {
                         onChange={(e) => set({ title: e.target.value })} />
                 </label>
                 <PlaceInput label="地點（選填）" hint="店名或景點" bias={searchBias(trip)} value={form.location}
-                    onText={(location) => set({ location, lat: null, lng: null })}
-                    onPlace={({ name, lat, lng }) => setForm((f) => ({ ...f, title: f.title || name, location: name, lat, lng }))} />
+                    onText={(location) => set({ location, lat: null, lng: null, placeId: null })}
+                    onPlace={({ name, lat, lng, placeId }) => setForm((f) => ({ ...f, title: f.title || name, location: name, lat, lng, placeId }))} />
                 {form.lat != null && (
                     <p className="located">
                         <MapPin size={16} />已標在地圖上
                         <button type="button" className="icon-btn small" aria-label="移除地圖位置"
-                            onClick={() => set({ lat: null, lng: null })}><X size={16} /></button>
+                            onClick={() => set({ lat: null, lng: null, placeId: null })}><X size={16} /></button>
                     </p>
                 )}
                 <label className="field">

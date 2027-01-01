@@ -70,7 +70,7 @@ export default function TripMap({ trip, stops, legs, onPick, onSelect, dark }) {
 
     return (
         <GoogleMap mapContainerClassName="map" center={home.center} zoom={home.zoom} options={dark ? DARK_OPTIONS : OPTIONS} onLoad={setMap}
-            onClick={(e) => onPick({ lat: e.latLng.lat(), lng: e.latLng.lng() })}>
+            onClick={(e) => onPick({ lat: e.latLng.lat(), lng: e.latLng.lng(), placeId: null })}>
             {map && legs.map((l) => <RouteLine key={l.key + l.to.id} map={map} leg={l} dark={dark} />)}
             {stops.map((s) => (
                 <MarkerF key={s.id} position={{ lat: s.lat, lng: s.lng }} title={s.title}

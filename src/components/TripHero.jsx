@@ -5,7 +5,7 @@ import FlightProgress from "./FlightProgress.jsx";
 import Cat from "./Cat.jsx";
 import { KindIcon } from "./Icons.jsx";
 import { formatRange, toISODate } from "../lib/date.js";
-import { directionsUrl } from "../lib/maps.js";
+import { directionsUrl } from "../lib/legs.js";
 import { nextStop, stopsOfDay } from "../lib/model.js";
 import { tripHref } from "../lib/route.js";
 import { useLongPress } from "../lib/useLongPress.js";

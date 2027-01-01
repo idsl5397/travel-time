@@ -8,7 +8,7 @@ const COLUMNS = {
         rates: "rates", former: "former", fund: "fund",
     },
     stops: {
-        id: "id", tripId: "trip_id", date: "date", title: "title", location: "location", lat: "lat", lng: "lng",
+        id: "id", tripId: "trip_id", date: "date", title: "title", location: "location", lat: "lat", lng: "lng", placeId: "place_id",
         startTime: "start_time", endTime: "end_time", note: "note", sort: "sort",
     },
     items: { id: "id", tripId: "trip_id", text: "text", category: "category", checked: "checked" },
@@ -22,7 +22,7 @@ const COLUMNS = {
 };
 const DEFAULTS = {
     trips: { cover: 0, destination: "", destLat: null, destLng: null, destZoom: null, rates: {}, fund: null },
-    stops: { location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", sort: 0 },
+    stops: { location: "", lat: null, lng: null, placeId: null, startTime: "", endTime: "", note: "", sort: 0 },
     items: { category: "其他", checked: false, shared: false },
     expenses: { category: "其他", currency: "TWD", payer: null, split: [], shares: null },
     journals: { text: "" },

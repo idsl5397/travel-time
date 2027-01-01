@@ -64,10 +64,3 @@ export function searchBias(trip) {
     if (trip.destLat == null || trip.destZoom < CITY_ZOOM) return undefined;
     return { center: { lat: trip.destLat, lng: trip.destLng }, radius: 50000 };
 }
-
-/** 開啟 Google 地圖導航；沒有座標就用地點名稱 */
-export function directionsUrl(stop) {
-    const dest = stop.lat != null ? `${stop.lat},${stop.lng}` : stop.location;
-    if (!dest) return null;
-    return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: dest })}`;
-}

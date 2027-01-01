@@ -84,6 +84,7 @@ export default function PlaceInput({ label, hint, value, onText, onPlace, region
                 const span = place.viewport?.toSpan();
                 onPlace({
                     name,
+                    placeId: option.placeId,
                     lat: place.location.lat(),
                     lng: place.location.lng(),
                     zoom: span ? zoomForSpan(Math.max(span.lat(), span.lng())) : null,

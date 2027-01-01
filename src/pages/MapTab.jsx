@@ -3,7 +3,7 @@ import { Navigation, Pencil } from "lucide-react";
 import RouteBar from "../components/RouteBar.jsx";
 import StopForm from "../components/StopForm.jsx";
 import TripMap from "../components/TripMap.jsx";
-import { directionsUrl } from "../lib/maps.js";
+import { directionsUrl } from "../lib/legs.js";
 import { quotaText } from "../lib/quota.js";
 import { stopsOfDay } from "../lib/model.js";
 import { useTheme } from "../lib/theme.js";

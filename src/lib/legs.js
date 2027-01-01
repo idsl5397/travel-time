@@ -51,12 +51,22 @@ export function timeProblem(from, to, travel = 0) {
     return gap ? `中間只有 ${formatDuration(gap * 60000)}，可能來不及` : "中間沒有留移動時間";
 }
 
-/** 在 Google 地圖打開這一段 */
-export function legUrl({ from, to }, mode) {
-    return `https://www.google.com/maps/dir/?${new URLSearchParams({
-        api: "1", origin: `${from.lat},${from.lng}`, destination: `${to.lat},${to.lng}`, travelmode: MODES[mode].url,
-    })}`;
+/** 連結裡的起點或終點。有地點 ID 才會顯示店名，只給座標會變成「已放置圖釘」；都沒有就用名稱 */
+function endpoint(key, { lat, lng, placeId, location }) {
+    if (placeId && location) return { [key]: location, [`${key}_place_id`]: placeId };
+    return { [key]: lat != null ? `${lat},${lng}` : location };
 }
+
+const mapsUrl = (params) => `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", ...params })}`;
+
+/** 開啟 Google 地圖導航；沒有位置也沒有名稱時回傳 null */
+export function directionsUrl(stop) {
+    return stop.lat != null || stop.location ? mapsUrl(endpoint("destination", stop)) : null;
+}
+
+/** 在 Google 地圖打開這一段 */
+export const legUrl = ({ from, to }, mode) =>
+    mapsUrl({ ...endpoint("origin", from), ...endpoint("destination", to), travelmode: MODES[mode].url });
 
 /** 大眾運輸只能查近期班次：太遠或已過去的日期，改用最近的同一個星期幾、同一時間 */
 export function departureTime(date, stop, zone, now = Date.now()) {

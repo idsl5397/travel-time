@@ -124,9 +124,10 @@ test("上傳失敗時本機和待上傳都不變；已寫入但沒收到回應�
 });
 
 test("欄位對應來回一致，舊資料缺欄位時補預設值", () => {
-    const stop = { id: "s", tripId: "t", date: "2027-01-01", title: "x", location: "", lat: 1, lng: 2, startTime: "09:00", endTime: "", note: "", sort: 3 };
+    const stop = { id: "s", tripId: "t", date: "2027-01-01", title: "x", location: "", lat: 1, lng: 2, placeId: "ChIJ_x", startTime: "09:00", endTime: "", note: "", sort: 3 };
     assert.deepEqual(fromRow("stops", toRow("stops", stop)), stop);
     assert.equal(toRow("stops", { id: "s" }).start_time, "");
+    assert.equal(toRow("stops", { id: "s" }).place_id, null);
     assert.equal(fromRow("journals", { trip_id: "t", date: "2027-01-01", text: "a" }).id, "t_2027-01-01");
 });
 

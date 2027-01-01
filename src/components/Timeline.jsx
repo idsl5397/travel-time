@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { GripVertical, MapPin, Navigation } from "lucide-react";
 import { KindIcon } from "./Icons.jsx";
 import LegRow from "./LegRow.jsx";
-import { directionsUrl } from "../lib/maps.js";
+import { directionsUrl } from "../lib/legs.js";
 
 export default function Timeline({ stops, onOpen, onMove, route }) {
     const listRef = useRef(null);
