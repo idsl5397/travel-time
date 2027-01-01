@@ -34,7 +34,7 @@ export default function TripForm({ trip, onClose, onSaved, onDelete, companions 
     };
 
     return (
-        <Sheet title={trip ? "編輯旅程" : "新旅程"} onClose={onClose}>
+        <Sheet guard title={trip ? "編輯旅程" : "新旅程"} onClose={onClose}>
             <form onSubmit={submit} className="form">
                 <label className="field">
                     <span>旅程名稱</span>

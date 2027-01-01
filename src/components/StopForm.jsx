@@ -32,7 +32,7 @@ export default function StopForm({ trip, stop, dates, onClose }) {
     const overnight = form.startTime && form.endTime && form.endTime < form.startTime;
 
     return (
-        <Sheet title={stop.id ? "編輯行程" : "新增行程"} onClose={onClose}>
+        <Sheet guard title={stop.id ? "編輯行程" : "新增行程"} onClose={onClose}>
             <form onSubmit={submit} className="form">
                 <label className="field">
                     <span>要做什麼</span>

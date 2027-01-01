@@ -109,7 +109,7 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
     };
 
     return (
-        <Sheet title={collecting ? (expense.id ? "編輯公費" : COLLECT) : expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
+        <Sheet guard title={collecting ? (expense.id ? "編輯公費" : COLLECT) : expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
             <form onSubmit={submit} className="form">
                 {!collecting && <SlideBar label="類型" tabs={people.length > 1 ? KINDS : KINDS.slice(0, 2)} value={kind} onChange={setKind} />}
                 {refund && <p className="hint">退回來的錢會從總花費扣掉{people.length > 1 && "，再依分攤的人算回去"}。</p>}
