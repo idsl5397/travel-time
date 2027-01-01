@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { ImagePlus } from "lucide-react";
 import Avatar from "./Avatar.jsx";
+import DraftNote from "./DraftNote.jsx";
 import { CATS, photoToAvatar } from "../lib/avatar.js";
+import { useDraft } from "../lib/drafts.js";
 import { saveProfile } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 const CAT_NAMES = { wave: "揮手", sit: "坐著", sleep: "睡覺", suitcase: "行李箱", coin: "金幣", cheer: "歡呼" };
 
 export default function ProfileForm({ user, onDone }) {
-    const [name, setName] = useState(user.name);
-    const [avatar, setAvatar] = useState(user.avatar);
-    const [photo, setPhoto] = useState(user.avatar.startsWith("data:") ? user.avatar : "");
+    const { value: { name, avatar, photo }, setValue, restored, finish, reset } = useDraft(`profile:${user.id}`, {
+        name: user.name, avatar: user.avatar, photo: user.avatar.startsWith("data:") ? user.avatar : "",
+    }, [user.name, user.avatar]);
+    const set = (patch) => setValue((v) => ({ ...v, ...patch }));
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -20,8 +23,7 @@ export default function ProfileForm({ user, onDone }) {
         if (!file) return;
         try {
             const next = await photoToAvatar(file);
-            setPhoto(next);
-            setAvatar(next);
+            set({ photo: next, avatar: next });
             setError("");
         } catch (err) {
             console.error("讀取照片失敗", err);
@@ -36,6 +38,7 @@ export default function ProfileForm({ user, onDone }) {
             const trimmed = name.trim();
             // 和 Google 一樣就不另外存，之後 Google 改名也會跟著變
             await saveProfile(trimmed === user.googleName ? "" : trimmed, avatar);
+            finish();
             showToast("已更新個人檔案");
             onDone();
         } catch (err) {
@@ -53,13 +56,14 @@ export default function ProfileForm({ user, onDone }) {
 
     return (
         <form className="form" onSubmit={submit}>
+            {restored && <DraftNote editing onReset={reset} />}
             <Avatar person={{ name: name || user.googleName, avatar, picture: user.picture }} className="large" />
             <fieldset className="field">
                 <legend>頭像</legend>
                 <div className="avatar-options">
                     {options.map((o) => (
                         <label key={o.label}>
-                            <input type="radio" name="avatar" aria-label={o.label} checked={avatar === o.value} onChange={() => setAvatar(o.value)} />
+                            <input type="radio" name="avatar" aria-label={o.label} checked={avatar === o.value} onChange={() => set({ avatar: o.value })} />
                             <Avatar person={{ name: name || user.googleName, avatar: o.value, picture: user.picture }} />
                         </label>
                     ))}
@@ -72,12 +76,12 @@ export default function ProfileForm({ user, onDone }) {
             </fieldset>
             <label className="field">
                 <span>名字</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder={user.googleName} autoComplete="nickname" />
+                <input value={name} onChange={(e) => set({ name: e.target.value })} maxLength={30} placeholder={user.googleName} autoComplete="nickname" />
             </label>
             <p className="hint">同行的旅伴會看到。名字留空就用 Google 的「{user.googleName}」。</p>
             {error && <p className="error" role="alert">{error}</p>}
             <div className="form-actions">
-                <button type="button" className="btn" onClick={onDone}>取消</button>
+                <button type="button" className="btn" onClick={() => { finish(); onDone(); }}>取消</button>
                 <button type="submit" className="btn primary" disabled={saving}>{saving ? "儲存中…" : "儲存"}</button>
             </div>
         </form>

@@ -6,9 +6,9 @@ const LEAVE = 200;
 
 /**
  * 往下滑收起視窗。從標題列開始，或內容已經在最上面時才算，其他時候是一般捲動
- * onDismiss 回傳 false 代表先不要關，視窗會彈回去；onClosed 在滑出畫面後呼叫。回傳取消函式
+ * onClosed 在滑出畫面後呼叫。回傳 leave（直接滑下去收起）和 stop（取消監聽）
  */
-export function swipeDown(panel, onDismiss, onClosed) {
+export function swipeDown(panel, onClosed) {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let touch = null; // { x, y, trail: 最近的 [位置, 時間], dragging }
     let timer;
@@ -16,6 +16,13 @@ export function swipeDown(panel, onDismiss, onClosed) {
     const move = (y, animate) => {
         panel.style.transition = animate && !calm ? `transform ${LEAVE}ms ease-out` : "none";
         panel.style.transform = y ? `translateY(${y}px)` : "";
+    };
+    const leave = () => {
+        if (timer) return;
+        if (panel.contains(document.activeElement)) document.activeElement.blur(); // 收起鍵盤
+        move(window.innerHeight - panel.getBoundingClientRect().top + (new DOMMatrix(getComputedStyle(panel).transform).f || 0), true);
+        panel.parentElement.classList.add("leaving");
+        timer = setTimeout(onClosed, calm ? 0 : LEAVE);
     };
     const start = (e) => {
         if (touch?.dragging) move(0, true);
@@ -54,21 +61,20 @@ export function swipeDown(panel, onDismiss, onClosed) {
         // 停住一下才放開的話，這段時間內沒有移動，就不算快滑
         const [from, since] = done.trail.find(([, time]) => e.timeStamp - time < RECENT) ?? [last, 0];
         const flick = dy > FLICK_AT && (last - from) / Math.max(1, e.timeStamp - since) > FLICK;
-        if (e.type === "touchcancel" || (dy < CLOSE_AT && !flick) || onDismiss() === false) return move(0, true);
-        move(panel.offsetHeight, true);
-        panel.parentElement.classList.add("leaving");
-        timer = setTimeout(onClosed, calm ? 0 : LEAVE);
+        if (e.type === "touchcancel" || (dy < CLOSE_AT && !flick)) move(0, true);
+        else leave();
     };
 
     panel.addEventListener("touchstart", start, { passive: true });
     panel.addEventListener("touchmove", drag, { passive: false });
     panel.addEventListener("touchend", end);
     panel.addEventListener("touchcancel", end);
-    return () => {
+    const stop = () => {
         clearTimeout(timer);
         panel.removeEventListener("touchstart", start);
         panel.removeEventListener("touchmove", drag);
         panel.removeEventListener("touchend", end);
         panel.removeEventListener("touchcancel", end);
     };
+    return { leave, stop };
 }

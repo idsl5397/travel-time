@@ -2,16 +2,22 @@ import { useState } from "react";
 import { MapPin, Trash2, X } from "lucide-react";
 import PlaceInput from "./PlaceInput.jsx";
 import Sheet from "./Sheet.jsx";
+import DraftNote from "./DraftNote.jsx";
 import { formatDay } from "../lib/date.js";
+import { useDraft } from "../lib/drafts.js";
 import { searchBias } from "../lib/maps.js";
 import { removeStop, saveStop } from "../lib/store.js";
 import { showToast } from "../lib/toast.js";
 
 /** stop 有 id 是編輯，沒有是新增（至少要帶 tripId 和 date） */
 export default function StopForm({ trip, stop, dates, onClose }) {
-    const [form, setForm] = useState({
-        title: "", location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", ...stop,
-    });
+    // 從地圖點選的和一般新增各留一份草稿
+    const { value: form, setValue: setForm, restored, finish, reset } = useDraft(
+        stop.id ? `stop:${stop.id}` : `stop:${"lat" in stop ? "map" : "new"}:${stop.tripId}`,
+        { title: "", location: "", lat: null, lng: null, startTime: "", endTime: "", note: "", ...stop },
+        stop.id ? stop : null,
+        (draft) => (stop.id ? draft : { ...draft, ...stop }), // 日期用現在看的這天，位置用這次在地圖上點的
+    );
     const [error, setError] = useState("");
     const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
@@ -19,11 +25,13 @@ export default function StopForm({ trip, stop, dates, onClose }) {
         e.preventDefault();
         const title = form.title.trim();
         if (!title) return setError("請填寫要做什麼");
+        finish();
         saveStop({ ...form, title, location: form.location.trim(), note: form.note.trim() });
         onClose();
     };
 
     const remove = () => {
+        finish();
         const undo = removeStop(stop.id);
         onClose();
         showToast(`已刪除「${stop.title}」`, undo);
@@ -32,8 +40,9 @@ export default function StopForm({ trip, stop, dates, onClose }) {
     const overnight = form.startTime && form.endTime && form.endTime < form.startTime;
 
     return (
-        <Sheet guard title={stop.id ? "編輯行程" : "新增行程"} onClose={onClose}>
+        <Sheet title={stop.id ? "編輯行程" : "新增行程"} onClose={onClose}>
             <form onSubmit={submit} className="form">
+                {restored && <DraftNote editing={Boolean(stop.id)} onReset={reset} />}
                 <label className="field">
                     <span>要做什麼</span>
                     <input value={form.title} maxLength={100} placeholder="例如：看展、吃燒肉飯"

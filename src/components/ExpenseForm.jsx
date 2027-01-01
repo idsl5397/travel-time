@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { RefreshCw, Trash2, Undo2 } from "lucide-react";
 import Sheet from "./Sheet.jsx";
+import DraftNote from "./DraftNote.jsx";
 import SlideBar from "./SlideBar.jsx";
 import { ExpenseIcon } from "./Icons.jsx";
 import { formatDay } from "../lib/date.js";
+import { useDraft } from "../lib/drafts.js";
 import { COLLECT, CURRENCIES, EXPENSE_CATEGORIES, FUND, HOME, LEND, REFUND, REPAY, fillShares, formatMoney, isRefund, isTransfer, parseAmount, partsOf, toHome } from "../lib/money.js";
 import { referenceRates } from "../lib/rates.js";
 import { removeExpense, saveExpense } from "../lib/store.js";
@@ -15,16 +17,38 @@ const SPLITS = [{ id: "even", label: "平分" }, { id: "own", label: "各自金�
 const WHO = { [LEND]: ["誰借出", "借給誰"], [REPAY]: ["誰還錢", "還給誰"] };
 
 export default function ExpenseForm({ trip, expense: { local, repay, ...expense }, people, payers = people, onClose, onRefund }) {
-    const [form, setForm] = useState(() => ({ category: "餐飲", ...expense, title: expense.title === expense.category ? "" : expense.title ?? "", amount: String((expense.category === COLLECT && expense.id ? expense.amount / expense.split.length : expense.amount) ?? ""),
-    }));
-    const [own, setOwn] = useState(() => (expense.shares ? Object.fromEntries(Object.entries(expense.shares).map(([id, n]) => [id, String(n)])) : null)); // 各自的金額（輸入的文字）；null 代表平分
+    const other = (id) => people.find((p) => p.id !== id)?.id;
+    const freshForm = { category: "餐飲", ...expense, title: expense.title === expense.category ? "" : expense.title ?? "", amount: String((expense.category === COLLECT && expense.id ? expense.amount / expense.split.length : expense.amount) ?? ""),
+    };
+    const fresh = {
+        form: freshForm,
+        own: expense.shares ? Object.fromEntries(Object.entries(expense.shares).map(([id, n]) => [id, String(n)])) : null, // 各自的金額（輸入的文字）；null 代表平分
+        to: isTransfer(expense) ? expense.split[0] : other(expense.payer),
+        rateText: null, // null：沒動過，用旅程的匯率，沒有就用參考匯率
+    };
+    // 退款會先帶入原本那筆，同一筆才帶回草稿；一般新增不管預設值有沒有變
+    const refunding = !expense.id && expense.category === REFUND;
+    const { value, setValue, restored, finish, reset } = useDraft(
+        expense.id ? `expense:${expense.id}` : `expense:${expense.category ?? "new"}:${trip.id}`,
+        fresh,
+        expense.id ? expense : refunding ? { ...expense, date: null } : null,
+        (draft) => {
+            // 草稿裡的旅伴可能已經離開
+            const has = (list, id) => list.some((p) => p.id === id);
+            const split = draft.form.split.filter((id) => has(people, id));
+            return {
+                ...draft, to: has(people, draft.to) ? draft.to : fresh.to,
+                form: { ...draft.form, payer: has(payers, draft.form.payer) ? draft.form.payer : freshForm.payer, split: split.length ? split : freshForm.split },
+            };
+        },
+    );
+    const { form, own, to, rateText } = value;
+    const part = (name) => (next) => setValue((v) => ({ ...v, [name]: typeof next === "function" ? next(v[name]) : next }));
+    const [setForm, setOwn, setTo, setRateText] = ["form", "own", "to", "rateText"].map(part);
     const transfer = isTransfer(form);
     const refund = isRefund(form);
     const collecting = form.category === COLLECT; // 收公費：金額是每個人出多少
     const kind = transfer || refund ? form.category : "花費";
-    const other = (id) => people.find((p) => p.id !== id)?.id;
-    const [to, setTo] = useState(() => (isTransfer(expense) ? expense.split[0] : other(expense.payer)));
-    const [rateText, setRateText] = useState(null); // null：沒動過，用旅程的匯率，沒有就用參考匯率
     const [reference, setReference] = useState(undefined); // undefined：還在查；null：查不到
     const [error, setError] = useState("");
     const set = (patch) => {
@@ -92,6 +116,7 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
         if ((!transfer || collecting) && !form.split.length) return setError("請至少選一個人");
         if (badOwn) return setError("各自的金額請填數字");
         if (filled?.left) return setError(`各自的金額加起來${filled.left > 0 ? "還差" : "超過"} ${formatMoney(Math.abs(filled.left), form.currency)}`);
+        finish();
         saveExpense(
             {
                 ...form, title: form.title.trim() || form.category,
@@ -103,14 +128,16 @@ export default function ExpenseForm({ trip, expense: { local, repay, ...expense 
         onClose();
     };
     const remove = () => {
+        finish();
         const undo = removeExpense(expense.id);
         onClose();
         showToast(`已刪除「${expense.title}」`, undo);
     };
 
     return (
-        <Sheet guard title={collecting ? (expense.id ? "編輯公費" : COLLECT) : expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
+        <Sheet title={collecting ? (expense.id ? "編輯公費" : COLLECT) : expense.id ? `編輯${kind}` : "記一筆"} onClose={onClose}>
             <form onSubmit={submit} className="form">
+                {restored && <DraftNote editing={Boolean(expense.id)} onReset={reset} />}
                 {!collecting && <SlideBar label="類型" tabs={people.length > 1 ? KINDS : KINDS.slice(0, 2)} value={kind} onChange={setKind} />}
                 {refund && <p className="hint">退回來的錢會從總花費扣掉{people.length > 1 && "，再依分攤的人算回去"}。</p>}
                 {collecting && <p className="hint">不算進總花費。之後從公費付的錢會從這裡扣。</p>}

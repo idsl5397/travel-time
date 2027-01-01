@@ -48,7 +48,7 @@ export default function Account() {
                 <button type="button" className="btn" onClick={() => setOpen(true)}>登入</button>
             )}
             {open && user && editing && (
-                <Sheet key="profile" guard title="個人檔案" onClose={close}>
+                <Sheet key="profile" title="個人檔案" onClose={close}>
                     <ProfileForm user={user} onDone={() => setEditing(false)} />
                 </Sheet>
             )}

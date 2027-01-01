@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import {
     TABLES, emptyData, journalId, mergeItems, migrateLegacy, moveStop, newId, placeStop,
 } from "./model.js";
+import { clearDrafts } from "./drafts.js";
 import { disablePush, resumePush } from "./push.js";
 import { createRemote } from "./remote.js";
 import { supabase } from "./supabase.js";
@@ -284,6 +285,7 @@ export async function signOut() {
     localStorage.removeItem(storageKey(user));
     localStorage.removeItem(USER_KEY);
     localStorage.removeItem(SYNCED_KEY);
+    clearDrafts();
     user = null;
     status = "idle";
     ({ data, pending } = load(null));
